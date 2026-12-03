@@ -252,37 +252,7 @@
     </div>
 
     <!-- Section: 2 Charts Sesuai Gambar KCLC Pengajar -->
-    <div class="row g-4 mb-4">
-        <!-- Chart 1: Grafik Jumlah Peserta LMS Berdasarkan Pelatihan -->
-        <div class="col-lg-6">
-            <div class="card border shadow-sm rounded-4 bg-white h-100">
-                <div class="card-header bg-white border-0 pt-3 px-4 d-flex justify-content-between align-items-center">
-                    <h6 class="fw-bold text-dark mb-0" style="font-size: 0.95rem;">Grafik Jumlah Peserta LMS Berdasarkan Pelatihan</h6>
-                    <button type="button" class="btn btn-sm btn-link text-secondary p-0" title="Menu Grafik">
-                        <i class="bi bi-list fs-5"></i>
-                    </button>
-                </div>
-                <div class="card-body p-4 pt-2">
-                    <canvas id="chartJumlahPesertaLms" height="230"></canvas>
-                </div>
-            </div>
-        </div>
 
-        <!-- Chart 2: Grafik Prosentase Peserta LMS Berdasarkan Pelatihan -->
-        <div class="col-lg-6">
-            <div class="card border shadow-sm rounded-4 bg-white h-100">
-                <div class="card-header bg-white border-0 pt-3 px-4 d-flex justify-content-between align-items-center">
-                    <h6 class="fw-bold text-dark mb-0" style="font-size: 0.95rem;">Grafik Prosentase Peserta LMS Berdasarkan Pelatihan</h6>
-                    <button type="button" class="btn btn-sm btn-link text-secondary p-0" title="Menu Grafik">
-                        <i class="bi bi-list fs-5"></i>
-                    </button>
-                </div>
-                <div class="card-body p-4 pt-2">
-                    <canvas id="chartProsentasePesertaLms" height="230"></canvas>
-                </div>
-            </div>
-        </div>
-    </div>
 
 @else
 @if($isAdministrator)
@@ -469,67 +439,7 @@
     </div>
 
     <!-- Section 3: 4 Grafik Analitik KMS & LMS Sesuai Gambar 2 (2x2 Grid) -->
-    <div class="row g-4 mb-4">
-        <!-- Chart 1: Grafik Jumlah View KMS Berdasarkan Pelatihan -->
-        <div class="col-lg-6">
-            <div class="card border shadow-sm rounded-4 bg-white h-100">
-                <div class="card-header bg-white border-0 pt-3 px-4 d-flex justify-content-between align-items-center">
-                    <h6 class="fw-bold text-dark mb-0" style="font-size: 0.95rem;">Grafik Jumlah View KMS Berdasarkan Pelatihan</h6>
-                    <button type="button" class="btn btn-sm btn-link text-secondary p-0" title="Menu Grafik">
-                        <i class="bi bi-list fs-5"></i>
-                    </button>
-                </div>
-                <div class="card-body p-4 pt-2">
-                    <canvas id="chartJumlahViewKms" height="260"></canvas>
-                </div>
-            </div>
-        </div>
 
-        <!-- Chart 2: Grafik Prosentase View KMS Berdasarkan Pelatihan -->
-        <div class="col-lg-6">
-            <div class="card border shadow-sm rounded-4 bg-white h-100">
-                <div class="card-header bg-white border-0 pt-3 px-4 d-flex justify-content-between align-items-center">
-                    <h6 class="fw-bold text-dark mb-0" style="font-size: 0.95rem;">Grafik Prosentase View KMS Berdasarkan Pelatihan</h6>
-                    <button type="button" class="btn btn-sm btn-link text-secondary p-0" title="Menu Grafik">
-                        <i class="bi bi-list fs-5"></i>
-                    </button>
-                </div>
-                <div class="card-body p-4 pt-2">
-                    <canvas id="chartProsentaseViewKms" height="260"></canvas>
-                </div>
-            </div>
-        </div>
-
-        <!-- Chart 3: Grafik Prosentase Peserta LMS Berdasarkan Pelatihan -->
-        <div class="col-lg-6">
-            <div class="card border shadow-sm rounded-4 bg-white h-100">
-                <div class="card-header bg-white border-0 pt-3 px-4 d-flex justify-content-between align-items-center">
-                    <h6 class="fw-bold text-dark mb-0" style="font-size: 0.95rem;">Grafik Prosentase Peserta LMS Berdasarkan Pelatihan</h6>
-                    <button type="button" class="btn btn-sm btn-link text-secondary p-0" title="Menu Grafik">
-                        <i class="bi bi-list fs-5"></i>
-                    </button>
-                </div>
-                <div class="card-body p-4 pt-2">
-                    <canvas id="chartProsentasePesertaLmsAdmin" height="260"></canvas>
-                </div>
-            </div>
-        </div>
-
-        <!-- Chart 4: Grafik Jumlah Peserta LMS Berdasarkan Pelatihan -->
-        <div class="col-lg-6">
-            <div class="card border shadow-sm rounded-4 bg-white h-100">
-                <div class="card-header bg-white border-0 pt-3 px-4 d-flex justify-content-between align-items-center">
-                    <h6 class="fw-bold text-dark mb-0" style="font-size: 0.95rem;">Grafik Jumlah Peserta LMS Berdasarkan Pelatihan</h6>
-                    <button type="button" class="btn btn-sm btn-link text-secondary p-0" title="Menu Grafik">
-                        <i class="bi bi-list fs-5"></i>
-                    </button>
-                </div>
-                <div class="card-body p-4 pt-2">
-                    <canvas id="chartJumlahPesertaLmsAdmin" height="260"></canvas>
-                </div>
-            </div>
-        </div>
-    </div>
 
 @else
     <!-- Banner KCLC Learning Center untuk Penyelenggara Sesuai Gambar 3 -->
