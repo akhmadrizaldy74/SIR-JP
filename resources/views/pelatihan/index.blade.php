@@ -1,11 +1,11 @@
 @extends('layouts.app')
 
-@section('title', 'Pelatihan')
-@section('page_title', 'PELATIHAN')
+@section('title', 'Nama Pelatihan')
+@section('page_title', 'NAMA PELATIHAN')
 
 @section('breadcrumb')
-    <li class="breadcrumb-item"><a href="{{ route('dashboard') }}" class="text-decoration-none text-muted">pelatihandiklat</a></li>
-    <li class="breadcrumb-item active text-dark fw-semibold" aria-current="page">Pelatihan</li>
+    <li class="breadcrumb-item"><a href="{{ route('dashboard') }}" class="text-decoration-none text-muted">Master Data</a></li>
+    <li class="breadcrumb-item active text-dark fw-semibold" aria-current="page">Nama Pelatihan</li>
 @endsection
 
 @section('content')
@@ -31,12 +31,13 @@
                     @endif
                 </div>
                 <div class="col-12 col-md-auto ms-md-auto">
-                    <a href="{{ route('pelatihan.create') }}" 
-                       class="btn text-white fw-semibold px-3 py-2 d-inline-flex align-items-center gap-2"
-                       style="background-color: #0B1727; border-radius: 6px; font-size: 0.85rem;">
+                    <button type="button"
+                            class="btn text-white fw-semibold px-3 py-2 d-inline-flex align-items-center gap-2"
+                            style="background-color: #0B1727; border-radius: 6px; font-size: 0.85rem;"
+                            data-bs-toggle="modal" data-bs-target="#modalTambahPelatihan">
                         <i class="bi bi-plus-lg"></i>
                         <span>Tambah Data</span>
-                    </a>
+                    </button>
                 </div>
             </form>
 
@@ -88,66 +89,66 @@
                                     {{ $pelatihans->firstItem() + $index }}
                                 </td>
                                 <td class="py-3">
-                                    <div class="d-flex align-items-center gap-2">
-                                        <div class="d-flex align-items-center justify-content-center text-white" 
-                                             style="width: 38px; height: 38px; background-color: #0284C7; border-radius: 6px; flex-shrink: 0;">
+                                    <div class="d-flex align-items-center gap-3">
+                                        <div class="d-flex align-items-center justify-content-center"
+                                             style="width: 40px; height: 40px; background-color: #E0F2FE; border-radius: 6px; flex-shrink: 0; color: #0284C7;">
                                             <i class="bi bi-grid-fill fs-5"></i>
                                         </div>
                                         <div>
                                             <div class="fw-bold text-dark" style="font-size: 0.95rem;">
                                                 {{ $pel->nama_pelatihan }}
                                             </div>
-                                            <div class="d-flex align-items-center gap-2 flex-wrap mt-1">
-                                                <span class="text-muted small">{{ $pel->kategori ?? 'Pelatihan Fungsional' }}</span>
-                                                <span class="badge bg-light text-primary border" style="font-size: 0.72rem;" title="Kode Token Registrasi Kelas Peserta">
-                                                    <i class="bi bi-key-fill text-warning me-1"></i>Token: <strong>{{ $pel->kode_pelatihan }}</strong>
-                                                </span>
-                                                <button type="button" class="btn btn-sm btn-link p-0 text-muted" title="Salin Kode Token" onclick="navigator.clipboard.writeText('{{ $pel->kode_pelatihan }}'); if(window.SirAlert){ SirAlert.success('Kode Token Pelatihan {{ $pel->kode_pelatihan }} berhasil disalin!', 'Tersalin !'); } else { alert('Tersalin!'); }">
-                                                    <i class="bi bi-copy" style="font-size: 0.8rem;"></i>
-                                                </button>
+                                            <div class="text-muted small">
+                                                {{ $pel->kategori ?? 'Pelatihan Fungsional' }}
                                             </div>
                                         </div>
                                     </div>
                                 </td>
                                 <td class="py-3">
                                     <div class="form-check form-switch d-inline-flex align-items-center gap-2 m-0 p-0">
-                                        <input class="form-check-input ms-0 toggle-pelatihan-status" type="checkbox" role="switch" 
+                                        <input class="form-check-input ms-0 js-status-toggle" type="checkbox" role="switch"
                                                style="cursor: pointer; width: 2.5rem; height: 1.25rem;"
-                                               data-id="{{ $pel->id }}" {{ $isActive ? 'checked' : '' }}>
+                                               data-toggle-url="{{ url('pelatihan') }}/{{ $pel->id }}/toggle"
+                                               data-label-selector=".status-label-pel-{{ $pel->id }}"
+                                               data-success-message="Status pelatihan berhasil diperbarui"
+                                               {{ $isActive ? 'checked' : '' }}>
                                         <label class="form-check-label small fw-semibold text-dark mb-0 status-label-pel-{{ $pel->id }}">
-                                            Active
+                                            {{ $isActive ? 'Active' : 'Nonaktif' }}
                                         </label>
                                     </div>
                                 </td>
                                 <td class="py-3 text-center">
                                     <div class="d-flex align-items-center justify-content-center gap-2">
                                         <!-- Edit Button -->
-                                        <a href="{{ route('pelatihan.edit', $pel) }}" 
-                                           class="btn btn-sm d-inline-flex align-items-center justify-content-center" 
-                                           style="width: 32px; height: 32px; background-color: #E0F2FE; border: none; border-radius: 6px; color: #0284C7;"
-                                           title="Edit Data">
+                                        <button type="button"
+                                                class="btn btn-sm d-inline-flex align-items-center justify-content-center edit-pelatihan-btn"
+                                                style="width: 32px; height: 32px; background-color: #E0F2FE; border: none; border-radius: 6px; color: #0284C7;"
+                                                data-id="{{ $pel->id }}"
+                                                data-nama="{{ $pel->nama_pelatihan }}"
+                                                data-kategori="{{ $pel->kategori }}"
+                                                title="Edit Data">
                                             <i class="bi bi-pencil-square fs-6"></i>
+                                        </button>
+
+                                        <!-- View / Detail Button -->
+                                        <a href="{{ route('pelatihan.show', $pel) }}"
+                                           class="btn btn-sm d-inline-flex align-items-center justify-content-center"
+                                           style="width: 32px; height: 32px; background-color: #E0F2FE; border: none; border-radius: 6px; color: #0284C7;"
+                                           title="Detail Pelatihan">
+                                            <i class="bi bi-search fs-6"></i>
                                         </a>
 
-                                        <!-- Delete / Tong Sampah Button (Permintaan Khusus User) -->
-                                        <button type="button" class="btn btn-sm d-inline-flex align-items-center justify-content-center" 
+                                        <!-- Delete / Tong Sampah Button -->
+                                        <button type="button" class="btn btn-sm d-inline-flex align-items-center justify-content-center"
                                                 style="width: 32px; height: 32px; background-color: #FEE2E2; border: none; border-radius: 6px; color: #DC2626;"
                                                 onclick="confirmDelete('delete-pel-form-{{ $pel->id }}', 'Hapus pelatihan {{ addslashes($pel->nama_pelatihan) }}?')"
-                                                title="Hapus Data (Tong Sampah)">
+                                                title="Hapus Data">
                                             <i class="bi bi-trash3 fs-6"></i>
                                         </button>
                                         <form id="delete-pel-form-{{ $pel->id }}" action="{{ route('pelatihan.destroy', $pel) }}" method="POST" class="d-none">
                                             @csrf
                                             @method('DELETE')
                                         </form>
-
-                                        <!-- View / Detail Button -->
-                                        <a href="{{ route('pelatihan.show', $pel) }}" 
-                                           class="btn btn-sm d-inline-flex align-items-center justify-content-center" 
-                                           style="width: 32px; height: 32px; background-color: #E0F2FE; border: none; border-radius: 6px; color: #0284C7;"
-                                           title="Detail Pelatihan">
-                                            <i class="bi bi-search fs-6"></i>
-                                        </a>
                                     </div>
                                 </td>
                             </tr>
@@ -176,67 +177,94 @@
     </div>
 </div>
 
+<!-- Modal Tambah Data (Sesuai Template Simple) -->
+<div class="modal fade" id="modalTambahPelatihan" tabindex="-1" aria-labelledby="modalTambahPelatihanLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content border-0 shadow">
+            <form action="{{ route('pelatihan.store') }}" method="POST">
+                @csrf
+                <div class="modal-header border-bottom py-3 px-4">
+                    <h5 class="modal-title fw-bold text-dark fs-6" id="modalTambahPelatihanLabel">Tambah Data</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <div class="row mb-3 align-items-center">
+                        <label for="tambahNamaPelatihan" class="col-sm-3 col-form-label fw-semibold small text-dark">Nama Pelatihan</label>
+                        <div class="col-sm-9">
+                            <input type="text" name="nama_pelatihan" id="tambahNamaPelatihan" class="form-control" placeholder="Nama Pelatihan" required>
+                        </div>
+                    </div>
+                    <div class="row mb-4 align-items-center">
+                        <label for="tambahJenisPelatihan" class="col-sm-3 col-form-label fw-semibold small text-dark">
+                            Jenis Pelatihan <span class="text-danger">*</span>
+                        </label>
+                        <div class="col-sm-9">
+                            <select name="kategori" id="tambahJenisPelatihan" class="form-select" required>
+                                <option value="">~~ Pilih ~~</option>
+                                @foreach($kategoriOptions as $kat)
+                                    <option value="{{ $kat }}">{{ $kat }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                    </div>
+                    <div class="text-center d-flex justify-content-center gap-1">
+                        <button type="submit" class="btn text-white fw-semibold px-4" style="background-color: #0B1727;">Save</button>
+                        <button type="button" class="btn btn-primary fw-semibold px-4" style="background-color: #2563EB;" data-bs-dismiss="modal">Cancel</button>
+                    </div>
+                    <div class="mt-3 small text-muted">
+                        <span class="text-danger">*</span> Harus diisi
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Edit Data -->
+<div class="modal fade" id="modalEditPelatihan" tabindex="-1" aria-labelledby="modalEditPelatihanLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content border-0 shadow">
+            <form id="formEditPelatihan" method="POST" data-base-url="{{ url('pelatihan') }}">
+                @csrf
+                @method('PUT')
+                <div class="modal-header border-bottom py-3 px-4">
+                    <h5 class="modal-title fw-bold text-dark fs-6" id="modalEditPelatihanLabel">Edit Data</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <div class="row mb-3 align-items-center">
+                        <label for="editNamaPelatihan" class="col-sm-3 col-form-label fw-semibold small text-dark">Nama Pelatihan</label>
+                        <div class="col-sm-9">
+                            <input type="text" name="nama_pelatihan" id="editNamaPelatihan" class="form-control" placeholder="Nama Pelatihan" required>
+                        </div>
+                    </div>
+                    <div class="row mb-4 align-items-center">
+                        <label for="editJenisPelatihan" class="col-sm-3 col-form-label fw-semibold small text-dark">
+                            Jenis Pelatihan <span class="text-danger">*</span>
+                        </label>
+                        <div class="col-sm-9">
+                            <select name="kategori" id="editJenisPelatihan" class="form-select" required>
+                                <option value="">~~ Pilih ~~</option>
+                                @foreach($kategoriOptions as $kat)
+                                    <option value="{{ $kat }}">{{ $kat }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                    </div>
+                    <div class="text-center d-flex justify-content-center gap-1">
+                        <button type="submit" class="btn text-white fw-semibold px-4" style="background-color: #0B1727;">Save</button>
+                        <button type="button" class="btn btn-primary fw-semibold px-4" style="background-color: #2563EB;" data-bs-dismiss="modal">Cancel</button>
+                    </div>
+                    <div class="mt-3 small text-muted">
+                        <span class="text-danger">*</span> Harus diisi
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
 @push('scripts')
-<script>
-    function updatePelatihanPerPage(val) {
-        const url = new URL(window.location.href);
-        url.searchParams.set('per_page', val);
-        window.location.href = url.toString();
-    }
-
-    function submitPelatihanSearch() {
-        const val = document.getElementById('searchPelatihanInput').value;
-        const url = new URL(window.location.href);
-        if (val) {
-            url.searchParams.set('search', val);
-        } else {
-            url.searchParams.delete('search');
-        }
-        window.location.href = url.toString();
-    }
-
-    document.getElementById('searchPelatihanInput')?.addEventListener('keypress', function(e) {
-        if (e.key === 'Enter') {
-            submitPelatihanSearch();
-        }
-    });
-
-    // Handle AJAX Toggle Status Switch
-    document.querySelectorAll('.toggle-pelatihan-status').forEach(toggle => {
-        toggle.addEventListener('change', function() {
-            const id = this.getAttribute('data-id');
-            const checked = this.checked;
-
-            fetch("{{ url('pelatihan') }}/" + id + "/toggle", {
-                method: 'PATCH',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'X-CSRF-TOKEN': '{{ csrf_token() }}'
-                }
-            })
-            .then(res => res.json())
-            .then(data => {
-                if(data.success) {
-                    const Toast = Swal.mixin({
-                        toast: true,
-                        position: 'top-end',
-                        showConfirmButton: false,
-                        timer: 2000,
-                        timerProgressBar: true
-                    });
-                    Toast.fire({
-                        icon: 'success',
-                        title: 'Status pelatihan berhasil diperbarui'
-                    });
-                }
-            })
-            .catch(err => {
-                console.error(err);
-                this.checked = !checked;
-                Swal.fire('Error', 'Gagal memperbarui status', 'error');
-            });
-        });
-    });
-</script>
+<script src="{{ asset('assets/js/pages/pelatihan-index.js') }}?v={{ time() }}"></script>
 @endpush
 @endsection

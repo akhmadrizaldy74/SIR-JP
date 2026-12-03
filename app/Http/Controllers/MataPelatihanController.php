@@ -2,12 +2,19 @@
 
 namespace App\Http\Controllers;
 
+use App\Exports\MataPelatihanTemplateExport;
 use App\Models\MataPelatihan;
 use App\Models\Angkatan;
+use App\Models\JenisPelatihan;
 use App\Models\Pelatihan;
+use App\Models\Pengaturan;
 use App\Models\TahunKurikulum;
 use App\Models\LogAktivitas;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Maatwebsite\Excel\Facades\Excel;
+use PhpOffice\PhpSpreadsheet\IOFactory;
 
 class MataPelatihanController extends Controller
 {
@@ -113,8 +120,9 @@ class MataPelatihanController extends Controller
 
     public function edit(MataPelatihan $mataPelatihan)
     {
-        $angkatans = Angkatan::with('pelatihan')->orderBy('created_at', 'desc')->get();
-        return view('mata_pelatihan.edit', compact('mataPelatihan', 'angkatans'));
+        $pelatihans = Pelatihan::orderBy('nama_pelatihan', 'asc')->get();
+        $tahuns = TahunKurikulum::orderBy('tahun', 'desc')->get();
+        return view('mata_pelatihan.edit', compact('mataPelatihan', 'pelatihans', 'tahuns'));
     }
 
     public function update(Request $request, MataPelatihan $mataPelatihan)
@@ -154,5 +162,103 @@ class MataPelatihanController extends Controller
         LogAktivitas::catat('Mata Pelatihan', 'Hapus Data', 'Menghapus Mata Pelatihan: ' . $nama);
 
         return redirect()->route('mata-pelatihan.index')->with('success', 'Mata Pelatihan berhasil dihapus.');
+    }
+
+    public function downloadTemplate()
+    {
+        return Excel::download(new MataPelatihanTemplateExport(), 'Template_Mata_Pelatihan.xlsx');
+    }
+
+    public function import(Request $request)
+    {
+        $request->validate([
+            'file' => ['required', 'file', 'mimes:xlsx,xls,csv', 'max:5120'],
+        ], [
+            'file.required' => 'Pilih berkas Excel terlebih dahulu.',
+            'file.mimes' => 'Format berkas harus berupa Excel (.xlsx, .xls) atau CSV.',
+            'file.max' => 'Ukuran berkas maksimal 5 MB.',
+        ]);
+
+        $spreadsheet = IOFactory::load($request->file('file')->getRealPath());
+        $sheet = $spreadsheet->getActiveSheet();
+        $highestRow = $sheet->getHighestDataRow();
+
+        $importedCount = 0;
+        $lastTahun = date('Y');
+        $lastPelatihanNama = null;
+        $defaultKategori = JenisPelatihan::where('status', true)->value('nama_jenis') ?? 'Pelatihan Teknis';
+        $defaultPenyelenggara = Pengaturan::get('instansi_nama', 'PPSDM');
+
+        DB::transaction(function () use (
+            $sheet,
+            $highestRow,
+            &$importedCount,
+            &$lastTahun,
+            &$lastPelatihanNama,
+            $defaultKategori,
+            $defaultPenyelenggara
+        ) {
+            for ($row = 2; $row <= $highestRow; $row++) {
+                $tahunCell = trim((string) $sheet->getCell("A{$row}")->getFormattedValue());
+                $pelatihanCell = trim((string) $sheet->getCell("B{$row}")->getFormattedValue());
+                $mapelCell = trim((string) $sheet->getCell("C{$row}")->getFormattedValue());
+                $jpCell = trim((string) $sheet->getCell("D{$row}")->getFormattedValue());
+
+                if ($tahunCell === '' && $pelatihanCell === '' && $mapelCell === '' && $jpCell === '') {
+                    continue;
+                }
+
+                if ($tahunCell !== '') {
+                    $lastTahun = $tahunCell;
+                }
+                if ($pelatihanCell !== '') {
+                    $lastPelatihanNama = $pelatihanCell;
+                }
+
+                if ($mapelCell === '' || !$lastPelatihanNama) {
+                    continue;
+                }
+
+                $jp = is_numeric($jpCell) && (float) $jpCell > 0 ? (float) $jpCell : 1.0;
+                $tahun = $lastTahun ?: date('Y');
+
+                TahunKurikulum::firstOrCreate(['tahun' => $tahun], ['status' => true]);
+
+                $pelatihan = Pelatihan::whereRaw('LOWER(nama_pelatihan) = ?', [mb_strtolower($lastPelatihanNama)])->first();
+                if (!$pelatihan) {
+                    $pelatihan = Pelatihan::create([
+                        'kode_pelatihan' => 'PEL-' . strtoupper(Str::random(6)),
+                        'nama_pelatihan' => $lastPelatihanNama,
+                        'kategori' => $defaultKategori,
+                        'penyelenggara' => $defaultPenyelenggara,
+                        'tanggal_mulai' => now()->toDateString(),
+                        'tanggal_selesai' => now()->addDays(30)->toDateString(),
+                        'status' => 'Berjalan',
+                    ]);
+                }
+
+                MataPelatihan::updateOrCreate(
+                    [
+                        'pelatihan_id' => $pelatihan->id,
+                        'tahun_kurikulum' => $tahun,
+                        'nama_mata_pelatihan' => $mapelCell,
+                    ],
+                    [
+                        'rencana_jp' => $jp,
+                    ]
+                );
+
+                $importedCount++;
+            }
+        });
+
+        if ($importedCount === 0) {
+            return back()->with('error', 'Tidak ada baris mata pelatihan yang valid untuk diimpor. Pastikan kolom Tahun, Nama Pelatihan, Mata Pelatihan, dan JP terisi.');
+        }
+
+        LogAktivitas::catat('Mata Pelatihan', 'Import Excel', "Mengimpor {$importedCount} data mata pelatihan dari file Excel.");
+
+        return redirect()->route('mata-pelatihan.index')
+            ->with('success', "Berhasil mengimpor {$importedCount} mata pelatihan ke dalam daftar!");
     }
 }

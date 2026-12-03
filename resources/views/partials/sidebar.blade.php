@@ -6,6 +6,8 @@
         $isPeserta = !$isGuest && (strcasecmp($currentActiveRole, 'Peserta') === 0 || strcasecmp($currentActiveRole, 'Peserta Diklat') === 0 || (session()->has('participant_id') && !auth()->check()));
         $isPenyelenggara = !$isGuest && strcasecmp($currentActiveRole, 'Penyelenggara') === 0;
         $isPengajar = !$isGuest && strcasecmp($currentActiveRole, 'Pengajar') === 0;
+        $isKepalaPusat = !$isGuest && (strcasecmp($currentActiveRole, 'Kepala Pusat') === 0 || (auth()->check() && auth()->user()->role === 'kepala_pusat'));
+        $isKeuangan = !$isGuest && (strcasecmp($currentActiveRole, 'Keuangan') === 0 || (auth()->check() && auth()->user()->role === 'keuangan'));
     @endphp
     <div class="sidebar-header">
         <a href="{{ $isGuest ? route('guest.dashboard') : ($isPeserta ? route('portal.dashboard') : route('dashboard')) }}" class="sidebar-brand">
@@ -265,6 +267,76 @@
                 </li>
             </ul>
 
+        @elseif($isKepalaPusat)
+            <!-- ============================================================== -->
+            <!-- SIDEBAR KEPALA PUSAT (1 FITUR: REKAPITULASI BULANAN)           -->
+            <!-- ============================================================== -->
+            <div class="sidebar-section-title text-uppercase text-white-50" style="font-size: 0.72rem; font-weight: 700;">
+                KEPALA PUSAT
+            </div>
+            <ul class="nav flex-column mb-3">
+                <li class="nav-item">
+                    <a class="nav-link-custom {{ request()->routeIs('rekapitulasi.*') ? 'active' : '' }}" href="{{ route('rekapitulasi.index') }}">
+                        <i class="bi bi-patch-check-fill"></i>
+                        <span class="nav-text">Rekapitulasi Bulanan</span>
+                    </a>
+                </li>
+            </ul>
+
+            <div class="sidebar-section-title" style="font-size: 0.7rem;">Sesi Pengguna</div>
+            <ul class="nav flex-column mb-4">
+                <li class="nav-item">
+                    <a class="nav-link-custom {{ request()->routeIs('profile.*') ? 'active' : '' }}" href="{{ route('profile.index') }}">
+                        <i class="bi bi-person-badge"></i>
+                        <span class="nav-text">Profil Akun</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <form action="{{ route('logout') }}" method="POST">
+                        @csrf
+                        <button type="submit" class="nav-link-custom w-100 text-start border-0 bg-transparent text-danger">
+                            <i class="bi bi-power"></i>
+                            <span class="nav-text">Logout</span>
+                        </button>
+                    </form>
+                </li>
+            </ul>
+
+        @elseif($isKeuangan)
+            <!-- ============================================================== -->
+            <!-- SIDEBAR KEUANGAN (1 FITUR: REKAPITULASI BULANAN)               -->
+            <!-- ============================================================== -->
+            <div class="sidebar-section-title text-uppercase text-white-50" style="font-size: 0.72rem; font-weight: 700;">
+                KEUANGAN
+            </div>
+            <ul class="nav flex-column mb-3">
+                <li class="nav-item">
+                    <a class="nav-link-custom {{ request()->routeIs('rekapitulasi.*') ? 'active' : '' }}" href="{{ route('rekapitulasi.index') }}">
+                        <i class="bi bi-calculator-fill"></i>
+                        <span class="nav-text">Rekapitulasi Bulanan</span>
+                    </a>
+                </li>
+            </ul>
+
+            <div class="sidebar-section-title" style="font-size: 0.7rem;">Sesi Pengguna</div>
+            <ul class="nav flex-column mb-4">
+                <li class="nav-item">
+                    <a class="nav-link-custom {{ request()->routeIs('profile.*') ? 'active' : '' }}" href="{{ route('profile.index') }}">
+                        <i class="bi bi-person-badge"></i>
+                        <span class="nav-text">Profil Akun</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <form action="{{ route('logout') }}" method="POST">
+                        @csrf
+                        <button type="submit" class="nav-link-custom w-100 text-start border-0 bg-transparent text-danger">
+                            <i class="bi bi-power"></i>
+                            <span class="nav-text">Logout</span>
+                        </button>
+                    </form>
+                </li>
+            </ul>
+
         @else
             <!-- ============================================================== -->
             <!-- SIDEBAR ADMINISTRATOR & PENYELENGGARA                          -->
@@ -281,29 +353,31 @@
                 </li>
             </ul>
 
-            <!-- KURIKULUM & LMS DIKLAT -->
-            <div class="sidebar-section-title text-uppercase" style="font-size: 0.7rem; letter-spacing: 0.5px; color: #94A3B8;">
-                Learning Management System
-            </div>
-            <div class="sidebar-section-title pt-0 text-white-50" style="font-size: 0.75rem; font-weight: 700;">
-                LMS DIKLAT
+            <!-- ADMINISTRASI DIKLAT -->
+            <div class="sidebar-section-title text-uppercase text-white-50" style="font-size: 0.72rem; font-weight: 700; letter-spacing: 0.5px;">
+                ADMINISTRASI DIKLAT
             </div>
             <ul class="nav flex-column mb-3">
-                <!-- Kurikulum Dropdown Group Sesuai Gambar KCLC -->
+                <!-- Master Data Dropdown Group -->
                 @php
-                    $isKurikulumActive = request()->routeIs('jenis-pelatihan.*') || request()->routeIs('pelatihan.*') || request()->routeIs('mata-pelatihan.*') || request()->routeIs('tahun-kurikulum.*');
+                    $isMasterDataActive = request()->routeIs('tahun-kurikulum.*') || request()->routeIs('jenis-pelatihan.*') || request()->routeIs('pelatihan.*') || request()->routeIs('ruangan.*') || request()->routeIs('metode-pembelajaran.*');
                 @endphp
                 <li class="nav-item">
-                    <a class="nav-link-custom d-flex justify-content-between align-items-center {{ $isKurikulumActive ? 'active' : '' }}" 
-                       data-bs-toggle="collapse" href="#menuKurikulum" role="button" aria-expanded="{{ $isKurikulumActive ? 'true' : 'false' }}">
+                    <a class="nav-link-custom d-flex justify-content-between align-items-center {{ $isMasterDataActive ? 'active' : '' }}" 
+                       data-bs-toggle="collapse" href="#menuMasterData" role="button" aria-expanded="{{ $isMasterDataActive ? 'true' : 'false' }}">
                         <div class="d-flex align-items-center gap-2">
                             <i class="bi bi-grid-fill"></i>
-                            <span class="nav-text">Kurikulum</span>
+                            <span class="nav-text">Master Data</span>
                         </div>
                         <i class="bi bi-chevron-down small transition-icon"></i>
                     </a>
-                    <div class="collapse {{ $isKurikulumActive ? 'show' : '' }} ps-3" id="menuKurikulum">
+                    <div class="collapse {{ $isMasterDataActive ? 'show' : '' }} ps-3" id="menuMasterData">
                         <ul class="nav flex-column py-1 border-start border-secondary ms-2 ps-2">
+                            <li class="nav-item">
+                                <a class="nav-link-custom py-1 small {{ request()->routeIs('tahun-kurikulum.*') ? 'active' : '' }}" href="{{ route('tahun-kurikulum.index') }}">
+                                    <i class="bi bi-dash"></i> <span class="nav-text">Tahun Kurikulum</span>
+                                </a>
+                            </li>
                             <li class="nav-item">
                                 <a class="nav-link-custom py-1 small {{ request()->routeIs('jenis-pelatihan.*') ? 'active' : '' }}" href="{{ route('jenis-pelatihan.index') }}">
                                     <i class="bi bi-dash"></i> <span class="nav-text">Jenis Pelatihan</span>
@@ -311,17 +385,17 @@
                             </li>
                             <li class="nav-item">
                                 <a class="nav-link-custom py-1 small {{ request()->routeIs('pelatihan.*') ? 'active' : '' }}" href="{{ route('pelatihan.index') }}">
-                                    <i class="bi bi-dash"></i> <span class="nav-text">Pelatihan</span>
+                                    <i class="bi bi-dash"></i> <span class="nav-text">Nama Pelatihan</span>
                                 </a>
                             </li>
                             <li class="nav-item">
-                                <a class="nav-link-custom py-1 small {{ request()->routeIs('mata-pelatihan.*') ? 'active' : '' }}" href="{{ route('mata-pelatihan.index') }}">
-                                    <i class="bi bi-dash"></i> <span class="nav-text">Mata Pelatihan</span>
+                                <a class="nav-link-custom py-1 small {{ request()->routeIs('ruangan.*') ? 'active' : '' }}" href="{{ route('ruangan.index') }}">
+                                    <i class="bi bi-dash"></i> <span class="nav-text">Ruangan</span>
                                 </a>
                             </li>
                             <li class="nav-item">
-                                <a class="nav-link-custom py-1 small {{ request()->routeIs('tahun-kurikulum.*') ? 'active' : '' }}" href="{{ route('tahun-kurikulum.index') }}">
-                                    <i class="bi bi-dash"></i> <span class="nav-text">Tahun Kurikulum</span>
+                                <a class="nav-link-custom py-1 small {{ request()->routeIs('metode-pembelajaran.*') ? 'active' : '' }}" href="{{ route('metode-pembelajaran.index') }}">
+                                    <i class="bi bi-dash"></i> <span class="nav-text">Metode Pembelajaran</span>
                                 </a>
                             </li>
                         </ul>
@@ -330,7 +404,7 @@
 
                 <!-- Data Kelas Dropdown Group Sesuai Gambar KCLC -->
                 @php
-                    $isDataKelasActive = request()->routeIs('angkatan.*') || request()->routeIs('kelas-mapel.*') || request()->routeIs('ruangan.*') || request()->routeIs('peserta.*');
+                    $isDataKelasActive = request()->routeIs('angkatan.*') || request()->routeIs('kelas-mapel.*');
                 @endphp
                 <li class="nav-item">
                     <a class="nav-link-custom d-flex justify-content-between align-items-center {{ $isDataKelasActive ? 'active' : '' }}" 
@@ -353,92 +427,25 @@
                                     <i class="bi bi-dash"></i> <span class="nav-text">Kelas</span>
                                 </a>
                             </li>
-                            <li class="nav-item">
-                                <a class="nav-link-custom py-1 small {{ request()->routeIs('ruangan.*') ? 'active' : '' }}" href="{{ route('ruangan.index') }}">
-                                    <i class="bi bi-dash"></i> <span class="nav-text">Ruangan</span>
-                                </a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link-custom py-1 small {{ request()->routeIs('peserta.*') ? 'active' : '' }}" href="{{ route('peserta.index') }}">
-                                    <i class="bi bi-dash"></i> <span class="nav-text">Peserta Diklat</span>
-                                </a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link-custom py-1 small {{ request()->routeIs('participant-access.*') ? 'active' : '' }}" href="{{ route('participant-access.index') }}">
-                                    <i class="bi bi-dash"></i> <span class="nav-text">Hak Akses & PIN Peserta</span>
-                                </a>
-                            </li>
                         </ul>
                     </div>
                 </li>
 
-                <!-- Modul Presensi Peserta Diklat -->
-                @php
-                    $isPresensiActive = request()->routeIs('presensi.*') || request()->routeIs('attendance-sessions.*') || request()->routeIs('attendance-manual.*') || request()->routeIs('attendance-requests.*') || request()->routeIs('class-documentations.*');
-                @endphp
+                <!-- Menu Mata Pelatihan (Setelah Data Kelas) -->
                 <li class="nav-item">
-                    <a class="nav-link-custom d-flex justify-content-between align-items-center {{ $isPresensiActive ? 'active' : '' }}" 
-                       data-bs-toggle="collapse" href="#menuPresensi" role="button" aria-expanded="{{ $isPresensiActive ? 'true' : 'false' }}">
-                        <div class="d-flex align-items-center gap-2">
-                            <i class="bi bi-clipboard-check"></i>
-                            <span class="nav-text">Presensi Diklat</span>
-                        </div>
-                        <i class="bi bi-chevron-down small transition-icon"></i>
-                    </a>
-                    <div class="collapse {{ $isPresensiActive ? 'show' : '' }} ps-3" id="menuPresensi">
-                        <ul class="nav flex-column py-1 border-start border-secondary ms-2 ps-2">
-                            <li class="nav-item">
-                                <a class="nav-link-custom py-1 small {{ request()->routeIs('presensi.dashboard') ? 'active' : '' }}" href="{{ route('presensi.dashboard') }}">
-                                    <i class="bi bi-dash"></i> <span class="nav-text">Dashboard Presensi</span>
-                                </a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link-custom py-1 small {{ request()->routeIs('attendance-sessions.*') || request()->routeIs('attendance-manual.*') ? 'active' : '' }}" href="{{ route('attendance-sessions.index') }}">
-                                    <i class="bi bi-dash"></i> <span class="nav-text">Sesi Presensi</span>
-                                </a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link-custom py-1 small {{ request()->routeIs('presensi.rekap') ? 'active' : '' }}" href="{{ route('presensi.rekap') }}">
-                                    <i class="bi bi-dash"></i> <span class="nav-text">Rekap Kehadiran</span>
-                                </a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link-custom py-1 small {{ request()->routeIs('attendance-requests.*') ? 'active' : '' }}" href="{{ route('attendance-requests.index') }}">
-                                    <i class="bi bi-dash"></i> <span class="nav-text">Pengajuan Izin</span>
-                                </a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link-custom py-1 small {{ request()->routeIs('class-documentations.*') ? 'active' : '' }}" href="{{ route('class-documentations.index') }}">
-                                    <i class="bi bi-dash"></i> <span class="nav-text">Dokumentasi</span>
-                                </a>
-                            </li>
-                        </ul>
-                    </div>
-                </li>
-
-                <li class="nav-item">
-                    <a class="nav-link-custom {{ request()->routeIs('sikap-form.*') ? 'active' : '' }}" href="{{ route('sikap-form.index') }}">
-                        <i class="bi bi-ui-checks"></i>
-                        <span class="nav-text">Aspek Penilaian Sikap</span>
-                    </a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link-custom {{ request()->routeIs('evaluasi-form.*') ? 'active' : '' }}" href="{{ route('evaluasi-form.index') }}">
-                        <i class="bi bi-file-earmark-check-fill"></i>
-                        <span class="nav-text">Form Evaluasi</span>
+                    <a class="nav-link-custom {{ request()->routeIs('mata-pelatihan.*') ? 'active' : '' }}" href="{{ route('mata-pelatihan.index') }}">
+                        <i class="bi bi-journal-bookmark-fill"></i>
+                        <span class="nav-text">Mata Pelatihan</span>
                     </a>
                 </li>
             </ul>
 
             @if($isAdministrator)
             <!-- ============================================== -->
-            <!-- SISTEM REKAPITULASI JAM PELAJARAN (SIR-JP)     -->
+            <!-- PENGAJARAN & BEBAN JP                          -->
             <!-- ============================================== -->
-            <div class="sidebar-section-title text-uppercase" style="font-size: 0.7rem; letter-spacing: 0.5px; color: #94A3B8;">
-                Perhitungan Beban Mengajar
-            </div>
-            <div class="sidebar-section-title pt-0 text-white-50" style="font-size: 0.75rem; font-weight: 700;">
-                REKAPITULASI JP (SIR-JP)
+            <div class="sidebar-section-title text-uppercase text-white-50" style="font-size: 0.72rem; font-weight: 700; letter-spacing: 0.5px;">
+                PENGAJARAN &amp; BEBAN JP
             </div>
             <ul class="nav flex-column mb-3">
                 <li class="nav-item">
@@ -454,27 +461,15 @@
                     </a>
                 </li>
                 <li class="nav-item">
-                    <a class="nav-link-custom {{ request()->routeIs('mata-pelatihan.*') ? 'active' : '' }}" href="{{ route('mata-pelatihan.index') }}">
-                        <i class="bi bi-journal-bookmark-fill"></i>
-                        <span class="nav-text">Mata Pelatihan</span>
-                    </a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link-custom {{ request()->routeIs('penugasan.*') ? 'active' : '' }}" href="{{ route('penugasan.index') }}">
-                        <i class="bi bi-person-check-fill"></i>
-                        <span class="nav-text">Penugasan Pengajar</span>
+                    <a class="nav-link-custom {{ request()->routeIs('penyelenggara.*') ? 'active' : '' }}" href="{{ route('penyelenggara.index') }}">
+                        <i class="bi bi-people-fill"></i>
+                        <span class="nav-text">Data Penyelenggara</span>
                     </a>
                 </li>
                 <li class="nav-item">
                     <a class="nav-link-custom {{ request()->routeIs('jadwal.*') ? 'active' : '' }}" href="{{ route('jadwal.index') }}">
                         <i class="bi bi-calendar3"></i>
-                        <span class="nav-text">Jadwal Pembelajaran</span>
-                    </a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link-custom {{ request()->routeIs('realisasi.*') ? 'active' : '' }}" href="{{ route('realisasi.index') }}">
-                        <i class="bi bi-check2-circle"></i>
-                        <span class="nav-text">Realisasi Mengajar</span>
+                        <span class="nav-text">Kalender</span>
                     </a>
                 </li>
                 <li class="nav-item">
@@ -511,12 +506,6 @@
                     <a class="nav-link-custom {{ request()->routeIs('users.*') ? 'active' : '' }}" href="{{ route('users.index') }}">
                         <i class="bi bi-people-fill"></i>
                         <span class="nav-text">Kelola Pengguna & Role</span>
-                    </a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link-custom {{ request()->routeIs('pengaturan.*') ? 'active' : '' }}" href="{{ route('pengaturan.index') }}">
-                        <i class="bi bi-gear-fill"></i>
-                        <span class="nav-text">Pengaturan Sistem</span>
                     </a>
                 </li>
                 <li class="nav-item">

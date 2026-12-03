@@ -79,9 +79,18 @@
                         </td>
                         <td>{{ $wi->instansi }}</td>
                         <td class="text-center">
-                            <span class="badge bg-{{ $wi->status == 'Aktif' ? 'success' : 'secondary' }} badge-custom">
-                                {{ $wi->status }}
-                            </span>
+                            @php $isActive = $wi->status === 'Aktif'; @endphp
+                            <div class="form-check form-switch d-inline-flex align-items-center gap-2 m-0 p-0">
+                                <input class="form-check-input ms-0 js-status-toggle" type="checkbox" role="switch"
+                                       style="cursor: pointer; width: 2.5rem; height: 1.25rem;"
+                                       data-toggle-url="{{ route('widyaiswara.toggle', $wi->id) }}"
+                                       data-label-selector=".status-label-wi-{{ $wi->id }}"
+                                       data-success-message="Status Widyaiswara berhasil diperbarui"
+                                       {{ $isActive ? 'checked' : '' }}>
+                                <label class="form-check-label small fw-semibold text-dark mb-0 status-label-wi-{{ $wi->id }}">
+                                    {{ $isActive ? 'Active' : 'Nonaktif' }}
+                                </label>
+                            </div>
                         </td>
                         <td class="text-center">
                             <div class="btn-group btn-group-sm" role="group">

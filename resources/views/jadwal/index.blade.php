@@ -1,19 +1,10 @@
 @extends('layouts.app')
 
-@section('title', 'Jadwal Pelatihan')
-@section('page_title', 'Jadwal Pembelajaran')
+@section('title', 'Kalender')
+@section('page_title', 'Kalender Pembelajaran')
 
 @section('breadcrumb')
-    <li class="breadcrumb-item active" aria-current="page">Jadwal Pelatihan</li>
-@endsection
-
-@section('page_actions')
-    <div class="d-flex gap-2">
-        <a href="{{ route('jadwal.create') }}" class="btn btn-navy d-flex align-items-center gap-2">
-            <i class="bi bi-calendar-plus"></i>
-            <span>Tambah Jadwal</span>
-        </a>
-    </div>
+    <li class="breadcrumb-item active" aria-current="page">Kalender</li>
 @endsection
 
 @section('content')
@@ -22,17 +13,8 @@
     <div class="card-custom-header flex-column flex-lg-row gap-3">
         <div class="d-flex align-items-center gap-2">
             <h5 class="card-custom-title mb-0">
-                <i class="bi bi-calendar3 text-primary"></i> Kelola Jadwal Pembelajaran
+                <i class="bi bi-calendar3 text-primary"></i> Kalender Pembelajaran
             </h5>
-            <!-- Toggle Tabel / Kalender -->
-            <div class="btn-group btn-group-sm ms-3" role="group">
-                <a href="{{ route('jadwal.index', array_merge(request()->all(), ['view' => 'tabel'])) }}" class="btn {{ $viewMode == 'tabel' ? 'btn-primary' : 'btn-outline-primary' }}">
-                    <i class="bi bi-table me-1"></i> Tampilan Tabel
-                </a>
-                <a href="{{ route('jadwal.index', array_merge(request()->all(), ['view' => 'kalender'])) }}" class="btn {{ $viewMode == 'kalender' ? 'btn-primary' : 'btn-outline-primary' }}">
-                    <i class="bi bi-calendar-month me-1"></i> Tampilan Kalender
-                </a>
-            </div>
         </div>
 
         <!-- Filter Form -->
@@ -72,7 +54,7 @@
         <div class="p-4">
             <div class="alert alert-info py-2 px-3 small d-flex align-items-center mb-3">
                 <i class="bi bi-info-circle me-2 fs-5"></i>
-                <div>Kalender menampilkan seluruh jadwal pada periode <strong>{{ (new \App\Services\JPRecapitulationService)->getNamaBulan($bulan) }} {{ $tahun }}</strong>. Klik jadwal untuk melihat detail atau mencatat realisasi.</div>
+                <div>Kalender menampilkan seluruh jadwal pada periode <strong>{{ (new \App\Services\JPRecapitulationService)->getNamaBulan($bulan) }} {{ $tahun }}</strong>. Klik jadwal pada kalender untuk melihat detail kegiatan.</div>
             </div>
 
             @php
@@ -125,11 +107,30 @@
                                                 @foreach($events as $ev)
                                                     @php
                                                         $bgBadge = $ev->status === 'Terlaksana' ? 'bg-success' : ($ev->status === 'Terjadwal' ? 'bg-primary' : 'bg-danger');
+                                                        $namaMapel = $ev->mataPelatihan?->nama_mata_pelatihan ?? '-';
+                                                        $namaPelatihan = $ev->mataPelatihan?->angkatan?->pelatihan?->nama_pelatihan ?? $ev->mataPelatihan?->pelatihan?->nama_pelatihan ?? '-';
+                                                        $namaAngkatan = $ev->mataPelatihan?->angkatan?->nomor_angkatan ?? '-';
+                                                        $namaPengajar = $ev->penugasanPengajar ? $ev->penugasanPengajar->pengajar_nama : 'Pengajar Belum Ditugaskan';
                                                     @endphp
-                                                    <div class="badge {{ $bgBadge }} text-start p-1 text-truncate" style="font-size: 0.7rem; font-weight: 500;" title="{{ $ev->mataPelatihan->nama_mata_pelatihan }} - {{ $ev->penugasanPengajar ? $ev->penugasanPengajar->pengajar_nama : 'Pengajar Belum Ditugaskan' }}">
+                                                    <button type="button"
+                                                            class="btn badge {{ $bgBadge }} text-start p-1 text-truncate border-0 w-100"
+                                                            style="font-size: 0.7rem; font-weight: 500; cursor: pointer;"
+                                                            title="{{ $namaMapel }} - {{ $namaPengajar }}"
+                                                            data-tanggal="{{ $ev->tanggal->translatedFormat('l, d F Y') }}"
+                                                            data-jam="{{ substr($ev->jam_mulai, 0, 5) }} - {{ substr($ev->jam_selesai, 0, 5) }} WIB"
+                                                            data-pelatihan="{{ $namaPelatihan }}"
+                                                            data-angkatan="{{ $namaAngkatan }}"
+                                                            data-mapel="{{ $namaMapel }}"
+                                                            data-jp="{{ $ev->jp_rencana }} JP"
+                                                            data-pengajar="{{ $namaPengajar }}"
+                                                            data-metode="{{ $ev->metode ?? '-' }}"
+                                                            data-lokasi="{{ $ev->lokasi_atau_link ?? '-' }}"
+                                                            data-status="{{ $ev->status ?? '-' }}"
+                                                            data-catatan="{{ $ev->catatan ?? '-' }}"
+                                                            onclick="showJadwalDetail(this)">
                                                         <div class="fw-bold">{{ substr($ev->jam_mulai, 0, 5) }} ({{ $ev->jp_rencana }} JP)</div>
-                                                        <div class="text-truncate">{{ $ev->mataPelatihan->nama_mata_pelatihan }}</div>
-                                                    </div>
+                                                        <div class="text-truncate">{{ $namaMapel }}</div>
+                                                    </button>
                                                 @endforeach
                                             </div>
                                         </td>
@@ -261,4 +262,10 @@
         @endif
     @endif
 </div>
+
+@include('jadwal.partials.detail-modal')
 @endsection
+
+@push('scripts')
+<script src="{{ asset('assets/js/pages/jadwal-index.js') }}?v={{ time() }}"></script>
+@endpush

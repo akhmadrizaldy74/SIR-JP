@@ -111,4 +111,18 @@ class NarasumberController extends Controller
 
         return redirect()->route('narasumber.index')->with('success', 'Data Narasumber berhasil dihapus.');
     }
+
+    public function toggle(Narasumber $narasumber)
+    {
+        $newStatus = $narasumber->status === 'Aktif' ? 'Nonaktif' : 'Aktif';
+        $narasumber->update(['status' => $newStatus]);
+
+        LogAktivitas::catat('Narasumber', 'Ubah Status', "Mengubah status {$narasumber->nama_gelar} menjadi {$newStatus}");
+
+        return response()->json([
+            'success' => true,
+            'is_active' => $newStatus === 'Aktif',
+            'status' => $newStatus,
+        ]);
+    }
 }

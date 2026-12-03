@@ -29,12 +29,12 @@
     <div class="col-6 col-md-3">
         <div class="card border-0 shadow-sm rounded-3 p-3 bg-white h-100">
             <div class="d-flex align-items-center gap-3">
-                <div class="rounded-3 d-flex align-items-center justify-content-center" style="width: 44px; height: 44px; background-color: #F0FDF4; color: #16A34A;">
-                    <i class="bi bi-person-badge-fill fs-5"></i>
+                <div class="rounded-3 d-flex align-items-center justify-content-center" style="width: 44px; height: 44px; background-color: #EEF2FF; color: #4F46E5;">
+                    <i class="bi bi-shield-lock-fill fs-5"></i>
                 </div>
                 <div>
-                    <div class="text-secondary small fw-medium">Penyelenggara</div>
-                    <div class="fs-4 fw-bold text-dark">{{ $countPenyelenggara }}</div>
+                    <div class="text-secondary small fw-medium">Admin</div>
+                    <div class="fs-4 fw-bold text-dark">{{ $countAdmin }}</div>
                 </div>
             </div>
         </div>
@@ -42,12 +42,12 @@
     <div class="col-6 col-md-3">
         <div class="card border-0 shadow-sm rounded-3 p-3 bg-white h-100">
             <div class="d-flex align-items-center gap-3">
-                <div class="rounded-3 d-flex align-items-center justify-content-center" style="width: 44px; height: 44px; background-color: #ECFEFF; color: #0891B2;">
-                    <i class="bi bi-mortarboard-fill fs-5"></i>
+                <div class="rounded-3 d-flex align-items-center justify-content-center" style="width: 44px; height: 44px; background-color: #F0FDF4; color: #16A34A;">
+                    <i class="bi bi-award-fill fs-5"></i>
                 </div>
                 <div>
-                    <div class="text-secondary small fw-medium">Peserta Diklat</div>
-                    <div class="fs-4 fw-bold text-dark">{{ $countPeserta }}</div>
+                    <div class="text-secondary small fw-medium">Kepala Pusat</div>
+                    <div class="fs-4 fw-bold text-dark">{{ $countKepalaPusat }}</div>
                 </div>
             </div>
         </div>
@@ -56,33 +56,16 @@
         <div class="card border-0 shadow-sm rounded-3 p-3 bg-white h-100">
             <div class="d-flex align-items-center gap-3">
                 <div class="rounded-3 d-flex align-items-center justify-content-center" style="width: 44px; height: 44px; background-color: #FEF3C7; color: #D97706;">
-                    <i class="bi bi-person-workspace fs-5"></i>
+                    <i class="bi bi-cash-stack fs-5"></i>
                 </div>
                 <div>
-                    <div class="text-secondary small fw-medium">Widyaiswara</div>
-                    <div class="fs-4 fw-bold text-dark">{{ $countWidyaiswara }}</div>
+                    <div class="text-secondary small fw-medium">Keuangan</div>
+                    <div class="fs-4 fw-bold text-dark">{{ $countKeuangan }}</div>
                 </div>
             </div>
         </div>
     </div>
 </div>
-
-@if(isset($countGuest) && $countGuest > 0)
-    <div class="alert alert-warning border-0 shadow-sm rounded-3 d-flex align-items-center justify-content-between p-3 mb-4" style="background-color: #FEF3C7; color: #92400E; border-left: 4px solid #F59E0B !important;">
-        <div class="d-flex align-items-center gap-3">
-            <div class="rounded-circle d-flex align-items-center justify-content-center bg-warning text-dark fw-bold" style="width: 38px; height: 38px;">
-                <i class="bi bi-person-exclamation fs-5"></i>
-            </div>
-            <div>
-                <strong class="d-block">Perhatian Administrator: Terdapat {{ $countGuest }} Akun Guest Baru</strong>
-                <span class="small">Pengguna baru mendaftar dengan peran tamu (Guest). Klik tombol di samping untuk menetapkan peran dan hak akses pengguna.</span>
-            </div>
-        </div>
-        <a href="{{ route('users.index', ['role' => 'guest']) }}" class="btn btn-warning btn-sm fw-semibold shadow-sm text-dark px-3 text-nowrap">
-            <i class="bi bi-pencil-square me-1"></i> Tinjau &amp; Beri Akses
-        </a>
-    </div>
-@endif
 
 <!-- Filter Bar -->
 <div class="card border-0 shadow-sm rounded-3 p-3 mb-4 bg-white">
@@ -100,7 +83,7 @@
                        id="searchUserInput"
                        value="{{ $search }}" 
                        class="form-control border-start-0 @if(!empty($search)) border-end-0 @endif" 
-                       placeholder="Ketik nama, NIK, username, atau email..."
+                       placeholder="Ketik nama, username, atau email..."
                        autocomplete="off">
                 @if(!empty($search))
                     <a href="{{ route('users.index', array_filter(['role' => $role, 'status' => $status])) }}" 
@@ -115,10 +98,9 @@
             <label class="form-label small fw-semibold text-secondary mb-1">PERAN (ROLE)</label>
             <select name="role" class="form-select form-select-sm" onchange="this.form.submit()">
                 <option value="">Semua Peran (Role)</option>
-                <option value="guest" {{ $role === 'guest' ? 'selected' : '' }}>Guest (Menunggu Penugasan Role)</option>
-                <option value="penyelenggara" {{ $role === 'penyelenggara' ? 'selected' : '' }}>Penyelenggara / Admin</option>
-                <option value="peserta" {{ $role === 'peserta' ? 'selected' : '' }}>Peserta Diklat</option>
-                <option value="widyaiswara" {{ $role === 'widyaiswara' ? 'selected' : '' }}>Widyaiswara</option>
+                <option value="admin" {{ $role === 'admin' ? 'selected' : '' }}>Administrator</option>
+                <option value="kepala_pusat" {{ $role === 'kepala_pusat' ? 'selected' : '' }}>Kepala Pusat</option>
+                <option value="keuangan" {{ $role === 'keuangan' ? 'selected' : '' }}>Keuangan</option>
             </select>
         </div>
         <div class="col-md-2">
@@ -144,7 +126,6 @@
                 <tr>
                     <th style="width: 50px;">No</th>
                     <th>Nama & Akun</th>
-                    <th>NIK / NIP</th>
                     <th>Email</th>
                     <th class="text-center">Peran (Role)</th>
                     <th class="text-center">Status</th>
@@ -166,9 +147,6 @@
                                     <div class="text-muted small" style="font-size: 0.75rem;">@<span>{{ $u->username ?: '-' }}</span></div>
                                 </div>
                             </div>
-                        </td>
-                        <td>
-                            <span class="font-monospace text-dark">{{ $u->nik ?: '-' }}</span>
                         </td>
                         <td>
                             <span class="text-secondary small">{{ $u->email }}</span>
@@ -206,11 +184,19 @@
                             @endif
                         </td>
                         <td class="text-center">
-                            @if($u->status === 'Aktif')
-                                <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2 py-1">Aktif</span>
-                            @else
-                                <span class="badge bg-secondary-subtle text-secondary border rounded-pill px-2 py-1">Nonaktif</span>
-                            @endif
+                            @php $isActive = $u->status === 'Aktif'; @endphp
+                            <div class="form-check form-switch d-inline-flex align-items-center gap-2 m-0 p-0">
+                                <input class="form-check-input ms-0 js-status-toggle" type="checkbox" role="switch"
+                                       style="cursor: pointer; width: 2.5rem; height: 1.25rem;"
+                                       data-toggle-url="{{ route('users.toggle', $u->id) }}"
+                                       data-label-selector=".status-label-user-{{ $u->id }}"
+                                       data-success-message="Status pengguna berhasil diperbarui"
+                                       {{ $isActive ? 'checked' : '' }}
+                                       {{ auth()->id() === $u->id ? 'disabled' : '' }}>
+                                <label class="form-check-label small fw-semibold text-dark mb-0 status-label-user-{{ $u->id }}">
+                                    {{ $isActive ? 'Active' : 'Nonaktif' }}
+                                </label>
+                            </div>
                         </td>
                         <td class="text-muted small">
                             {{ $u->created_at ? $u->created_at->format('d/m/Y') : '-' }}
@@ -254,15 +240,9 @@
                                             <label class="form-label small fw-semibold text-secondary">Nama Lengkap <span class="text-danger">*</span></label>
                                             <input type="text" name="name" class="form-control" value="{{ $u->name }}" required>
                                         </div>
-                                        <div class="row g-2 mb-3">
-                                            <div class="col-sm-6">
-                                                <label class="form-label small fw-semibold text-secondary">NIK (16 Digit) <span class="text-danger">*</span></label>
-                                                <input type="text" name="nik" class="form-control font-monospace" value="{{ $u->nik }}" maxlength="16" required>
-                                            </div>
-                                            <div class="col-sm-6">
-                                                <label class="form-label small fw-semibold text-secondary">Email <span class="text-danger">*</span></label>
-                                                <input type="email" name="email" class="form-control" value="{{ $u->email }}" required>
-                                            </div>
+                                        <div class="mb-3">
+                                            <label class="form-label small fw-semibold text-secondary">Email <span class="text-danger">*</span></label>
+                                            <input type="email" name="email" class="form-control" value="{{ $u->email }}" required>
                                         </div>
 
                                         <!-- Pilihan Peran (Role) Sesuai Permintaan User -->
@@ -310,7 +290,7 @@
                     </div>
                 @empty
                     <tr>
-                        <td colspan="8" class="text-center py-5 text-muted">
+                        <td colspan="7" class="text-center py-5 text-muted">
                             <i class="bi bi-person-x fs-1 d-block mb-2"></i>
                             Belum ada data pengguna yang sesuai dengan pencarian.
                         </td>
@@ -348,15 +328,9 @@
                         <label class="form-label small fw-semibold text-secondary">Nama Lengkap <span class="text-danger">*</span></label>
                         <input type="text" name="name" class="form-control" placeholder="Nama lengkap peserta atau staf" required>
                     </div>
-                    <div class="row g-2 mb-3">
-                        <div class="col-sm-6">
-                            <label class="form-label small fw-semibold text-secondary">NIK (16 Digit) <span class="text-danger">*</span></label>
-                            <input type="text" name="nik" class="form-control font-monospace" maxlength="16" placeholder="16 digit angka" required>
-                        </div>
-                        <div class="col-sm-6">
-                            <label class="form-label small fw-semibold text-secondary">Email <span class="text-danger">*</span></label>
-                            <input type="email" name="email" class="form-control" placeholder="email@kemnaker.go.id" required>
-                        </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold text-secondary">Email <span class="text-danger">*</span></label>
+                        <input type="email" name="email" class="form-control" placeholder="email@kemnaker.go.id" required>
                     </div>
 
                     <!-- Role Dropdown -->

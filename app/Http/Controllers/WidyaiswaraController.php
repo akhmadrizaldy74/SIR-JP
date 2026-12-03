@@ -153,4 +153,18 @@ class WidyaiswaraController extends Controller
 
         return redirect()->route('widyaiswara.index')->with('success', 'Data Widyaiswara berhasil dihapus.');
     }
+
+    public function toggle(Widyaiswara $widyaiswara)
+    {
+        $newStatus = $widyaiswara->status === 'Aktif' ? 'Nonaktif' : 'Aktif';
+        $widyaiswara->update(['status' => $newStatus]);
+
+        LogAktivitas::catat('Widyaiswara', 'Ubah Status', "Mengubah status {$widyaiswara->nama_gelar} menjadi {$newStatus}");
+
+        return response()->json([
+            'success' => true,
+            'is_active' => $newStatus === 'Aktif',
+            'status' => $newStatus,
+        ]);
+    }
 }

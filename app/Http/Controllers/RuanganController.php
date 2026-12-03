@@ -10,16 +10,16 @@ class RuanganController extends Controller
     public function index(Request $request)
     {
         $search = $request->get('search');
+        $perPage = (int) $request->get('per_page', 10);
         $query = Ruangan::query();
 
         if ($search) {
-            $query->where('nama_ruangan', 'like', "%{$search}%")
-                  ->orWhere('lokasi', 'like', "%{$search}%");
+            $query->where('nama_ruangan', 'like', "%{$search}%");
         }
 
-        $ruangans = $query->latest()->paginate(10)->withQueryString();
+        $ruangans = $query->latest()->paginate($perPage)->withQueryString();
 
-        return view('ruangan.index', compact('ruangans', 'search'));
+        return view('ruangan.index', compact('ruangans', 'search', 'perPage'));
     }
 
     public function create()
@@ -62,6 +62,17 @@ class RuanganController extends Controller
         $ruangan->update($validated);
 
         return redirect()->route('ruangan.index')->with('success', 'Data ruangan berhasil diperbarui !');
+    }
+
+    public function toggle(Ruangan $ruangan)
+    {
+        $ruangan->is_aktif = !$ruangan->is_aktif;
+        $ruangan->save();
+
+        return response()->json([
+            'success' => true,
+            'is_aktif' => $ruangan->is_aktif,
+        ]);
     }
 
     public function destroy(Ruangan $ruangan)

@@ -65,12 +65,12 @@
                     <tr>
                         <td class="text-center">{{ $penugasans->firstItem() + $index }}</td>
                         <td>
-                            <div class="fw-bold text-dark">{{ $tugas->mataPelatihan->angkatan->pelatihan->nama_pelatihan }}</div>
-                            <span class="badge bg-light text-primary border" style="font-size: 0.7rem;">{{ $tugas->mataPelatihan->angkatan->nomor_angkatan }}</span>
+                            <div class="fw-bold text-dark">{{ $tugas->mataPelatihan?->angkatan?->pelatihan?->nama_pelatihan ?? $tugas->mataPelatihan?->pelatihan?->nama_pelatihan ?? '-' }}</div>
+                            <span class="badge bg-light text-primary border" style="font-size: 0.7rem;">{{ $tugas->mataPelatihan?->angkatan?->nomor_angkatan ?? 'Kurikulum ' . ($tugas->mataPelatihan?->tahun_kurikulum ?? '-') }}</span>
                         </td>
                         <td>
-                            <div class="fw-semibold text-dark">{{ $tugas->mataPelatihan->nama_mata_pelatihan }}</div>
-                            <span class="badge bg-light text-secondary border">Rencana: {{ $tugas->mataPelatihan->rencana_jp }} JP</span>
+                            <div class="fw-semibold text-dark">{{ $tugas->mataPelatihan?->nama_mata_pelatihan ?? 'Mata Pelatihan Terhapus' }}</div>
+                            <span class="badge bg-light text-secondary border">Rencana: {{ $tugas->mataPelatihan?->rencana_jp ?? 0 }} JP</span>
                         </td>
                         <td>
                             <span class="badge bg-{{ $tugas->jenis_pengajar == 'Widyaiswara' ? 'primary' : 'secondary' }}-subtle text-dark border">

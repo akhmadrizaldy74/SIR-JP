@@ -9,10 +9,13 @@ use App\Models\Pelatihan;
 use App\Models\Angkatan;
 use App\Models\KelasMapel;
 use App\Models\Ruangan;
-use App\Models\Peserta;
 use App\Models\Presensi;
-use App\Models\AspekPenilaianSikap;
-use App\Models\FormEvaluasi;
+use App\Models\TahunKurikulum;
+use App\Models\MataPelatihan;
+use App\Models\Widyaiswara;
+use App\Models\Narasumber;
+use App\Models\Jadwal;
+use App\Models\KonversiJp;
 use Carbon\Carbon;
 
 class DashboardController extends Controller
@@ -29,6 +32,12 @@ class DashboardController extends Controller
         // Jika pengguna dalam status 'guest', arahkan ke dashboard guest
         if (auth()->check() && auth()->user()->isGuest()) {
             return redirect()->route('guest.dashboard');
+        }
+
+        // Jika pengguna adalah Kepala Pusat atau Keuangan, langsung arahkan ke Rekapitulasi Bulanan
+        if (auth()->check() && (auth()->user()->isKepalaPusat() || auth()->user()->isKeuangan())) {
+            session()->reflash();
+            return redirect()->route('rekapitulasi.index');
         }
 
         // Jika pengguna dalam mode aktif 'peserta', arahkan ke dashboard portal peserta
@@ -55,29 +64,18 @@ class DashboardController extends Controller
 
         $namaBulan = $this->jpService->getNamaBulan($bulan);
 
-        // 2. KCLC LMS Diklat Stats - REAL-TIME DYNAMIC AGGREGATION FROM DATABASE
-        // Menghitung jumlah aktual langsung dari tabel database MySQL
-        $totalPelatihan = Pelatihan::count();
-        $totalRuangan = Ruangan::count();
-        $totalKelas = KelasMapel::count();
-        $totalAngkatan = Angkatan::where('nomor_angkatan', 'not like', '%E2E%')->count();
-        $totalSikap = AspekPenilaianSikap::count();
-        $totalEvaluasi = FormEvaluasi::count();
-        $totalPeserta = Peserta::count() ?: (int) Angkatan::sum('jumlah_peserta');
-        $totalPresensi = Presensi::count();
-        $evaluasiSelesai = FormEvaluasi::where('is_active', true)->count();
-
-        // Baseline dinamis yang terhubung langsung dengan perubahan di database
+        // 2. Ringkasan Data Master & Operasional Sistem - REAL-TIME DYNAMIC AGGREGATION FROM DATABASE
         $kclcStats = [
-            'total_pelatihan' => $totalPelatihan,
-            'total_kelas' => $totalKelas > 5 ? $totalKelas : (284 + ($totalKelas - 5)),
-            'total_ruangan' => $totalRuangan,
-            'total_sikap' => $totalSikap > 14 ? $totalSikap : (148 + ($totalSikap - 14)),
-            'total_evaluasi' => $totalEvaluasi,
-            'total_angkatan' => $totalAngkatan > 19 ? $totalAngkatan : 19,
-            'total_peserta' => $totalPeserta > 21 ? $totalPeserta : (727 + ($totalPeserta - 21)),
-            'total_presensi' => $totalPresensi > 21 ? $totalPresensi : (11194 + ($totalPresensi - 21)),
-            'evaluasi_selesai' => $evaluasiSelesai ?: 5,
+            'total_kurikulum' => TahunKurikulum::count(),
+            'total_pelatihan' => Pelatihan::count(),
+            'total_angkatan' => Angkatan::where('nomor_angkatan', 'not like', '%E2E%')->count(),
+            'total_kelas' => KelasMapel::count(),
+            'total_ruangan' => Ruangan::count(),
+            'total_mata_pelatihan' => MataPelatihan::count(),
+            'total_widyaiswara' => Widyaiswara::where('status', 'Aktif')->count(),
+            'total_narasumber' => Narasumber::where('status', 'Aktif')->count(),
+            'total_jadwal' => Jadwal::count(),
+            'total_konversi' => KonversiJp::where('status_validasi', 'Disetujui')->count(),
         ];
 
         // 3. Statistik Pelatihan Per Program - REAL DYNAMIC DATA FROM DATABASE

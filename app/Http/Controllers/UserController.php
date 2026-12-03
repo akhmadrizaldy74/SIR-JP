@@ -12,9 +12,7 @@ use Illuminate\Validation\Rule;
 class UserController extends Controller
 {
     public static array $availableRoles = [
-        ['Administrator', 'Pengajar', 'Evaluasi', 'Kurikulum'],
-        ['Kontributor', 'Pimpinan', 'Penyelenggara', 'Penguji'],
-        ['Tim Kurasi', 'Peserta', 'Guest'],
+        ['Administrator', 'Kepala Pusat', 'Keuangan'],
     ];
 
     public static array $availableBidang = [
@@ -70,12 +68,11 @@ class UserController extends Controller
 
         $users = $query->latest()->paginate(15)->withQueryString();
 
-        // Hitung total per role
+        // Hitung total per role (3 peran utama)
         $countAll = User::count();
-        $countPenyelenggara = User::whereIn('role', ['penyelenggara', 'admin'])->count();
-        $countPeserta = User::where('role', 'peserta')->count();
-        $countWidyaiswara = User::where('role', 'widyaiswara')->count();
-        $countGuest = User::where('role', 'guest')->orWhereJsonContains('roles', 'Guest')->count();
+        $countAdmin = User::where('role', 'admin')->orWhereJsonContains('roles', 'Administrator')->count();
+        $countKeuangan = User::where('role', 'keuangan')->orWhereJsonContains('roles', 'Keuangan')->count();
+        $countKepalaPusat = User::where('role', 'kepala_pusat')->orWhereJsonContains('roles', 'Kepala Pusat')->count();
 
         return view('users.index', compact(
             'users',
@@ -83,10 +80,9 @@ class UserController extends Controller
             'role',
             'status',
             'countAll',
-            'countPenyelenggara',
-            'countPeserta',
-            'countWidyaiswara',
-            'countGuest'
+            'countAdmin',
+            'countKeuangan',
+            'countKepalaPusat'
         ));
     }
 
@@ -269,5 +265,26 @@ class UserController extends Controller
         LogAktivitas::catat('Manajemen Pengguna', 'Hapus Pengguna', "Menghapus akun {$nama}");
 
         return back()->with('success', "Akun {$nama} berhasil dihapus dari sistem.");
+    }
+
+    /**
+     * Toggle status aktif/nonaktif pengguna.
+     */
+    public function toggle(User $user)
+    {
+        if (auth()->id() === $user->id) {
+            return response()->json(['success' => false, 'message' => 'Tidak dapat menonaktifkan akun sendiri.'], 422);
+        }
+
+        $newStatus = $user->status === 'Aktif' ? 'Nonaktif' : 'Aktif';
+        $user->update(['status' => $newStatus]);
+
+        LogAktivitas::catat('Manajemen Pengguna', 'Ubah Status', "Mengubah status akun {$user->name} menjadi {$newStatus}");
+
+        return response()->json([
+            'success' => true,
+            'is_active' => $newStatus === 'Aktif',
+            'status' => $newStatus,
+        ]);
     }
 }

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Services\NotificationService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Crypt;
 
 class NotificationController extends Controller
 {
@@ -24,7 +25,7 @@ class NotificationController extends Controller
             return response()->json([
                 'unread_count' => 0,
                 'count' => 0,
-                'notifications' => [],
+                'notifications' => '',
                 'html' => '',
             ], 401);
         }
@@ -37,7 +38,7 @@ class NotificationController extends Controller
         return response()->json([
             'unread_count' => $unreadCount,
             'count' => count($notifications),
-            'notifications' => $notifications,
+            'notifications' => Crypt::encryptString(json_encode($notifications)),
             'html' => $html,
         ]);
     }

@@ -315,14 +315,14 @@
                                                 <span>Gabung Zoom / Kelas Daring</span>
                                                 <i class="bi bi-box-arrow-up-right ms-1 small"></i>
                                             </a>
-                                            <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-2 py-1" style="font-size: 0.78rem;" title="Salin Tautan Zoom" onclick="navigator.clipboard.writeText('{{ $zoomMeetingUrl }}'); Swal.fire({toast: true, position: 'top-end', icon: 'success', title: 'Tautan Zoom tersalin!', showConfirmButton: false, timer: 1500});">
+                                            <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-2 py-1" style="font-size: 0.78rem;" title="Salin Tautan Zoom" onclick="navigator.clipboard.writeText('{{ $zoomMeetingUrl }}'); Swal.fire({icon: 'success', title: 'Tautan Zoom tersalin!', showConfirmButton: false, timer: 1500});">
                                                 <i class="bi bi-copy me-1"></i> Salin
                                             </button>
                                         </div>
                                     @else
                                         <div class="small text-primary mt-1">
                                             <i class="bi bi-geo-alt me-1"></i> {{ $ruanganNama }}
-                                            <i class="bi bi-copy text-muted ms-1 cursor-pointer" title="Salin Info Ruangan" onclick="navigator.clipboard.writeText('Pertemuan {{ $idx + 1 }}: {{ $ruanganNama }}'); Swal.fire({toast: true, position: 'top-end', icon: 'success', title: 'Tersalin!', showConfirmButton: false, timer: 1200});"></i>
+                                            <i class="bi bi-copy text-muted ms-1 cursor-pointer" title="Salin Info Ruangan" onclick="navigator.clipboard.writeText('Pertemuan {{ $idx + 1 }}: {{ $ruanganNama }}'); Swal.fire({icon: 'success', title: 'Tersalin!', showConfirmButton: false, timer: 1200});"></i>
                                         </div>
                                     @endif
                                 </div>

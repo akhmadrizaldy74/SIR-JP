@@ -23,7 +23,7 @@ class JadwalController extends Controller
         $tahun = (int) $request->get('tahun', Carbon::now()->year);
         $status = $request->get('status');
         $pelatihanId = $request->get('pelatihan_id');
-        $viewMode = $request->get('view', 'tabel'); // 'tabel' atau 'kalender'
+        $viewMode = $request->get('view', 'kalender'); // 'kalender' atau 'tabel'
 
         $query = Jadwal::with([
             'mataPelatihan.angkatan.pelatihan',
@@ -55,6 +55,7 @@ class JadwalController extends Controller
 
         // Data untuk Kalender jika view mode kalender
         $allJadwalsForCalendar = Jadwal::with([
+            'mataPelatihan.pelatihan',
             'mataPelatihan.angkatan.pelatihan',
             'penugasanPengajar.widyaiswara',
             'penugasanPengajar.narasumber'

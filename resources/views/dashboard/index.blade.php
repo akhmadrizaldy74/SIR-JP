@@ -26,7 +26,7 @@
             <div class="card bg-white border-0 shadow-sm rounded-4 p-4 h-100 position-relative overflow-hidden">
                 <div class="row align-items-center h-100">
                     <div class="col-sm-7">
-                        <h4 class="fw-bold text-dark mb-1" style="font-size: 1.35rem; letter-spacing: -0.3px;">Dashboard KCLC Learning Center</h4>
+                        <h4 class="fw-bold text-dark mb-1" style="font-size: 1.35rem; letter-spacing: -0.3px;">Hallo, {{ session('active_role') ?: ucfirst(str_replace('_', ' ', auth()->user()?->role ?? 'Pengguna')) }}</h4>
                         <p class="text-muted mb-0" style="font-size: 0.88rem;">
                             Platform Pembelajaran Digital Kementerian Ketenagakerjaan
                         </p>
@@ -293,7 +293,7 @@
     <div class="card bg-white border-0 shadow-sm rounded-4 mb-4 p-4 position-relative overflow-hidden">
         <div class="row align-items-center">
             <div class="col-md-8">
-                <h4 class="fw-bold text-dark mb-1" style="font-size: 1.45rem; letter-spacing: -0.3px;">Dashboard KCLC Learning Center</h4>
+                <h4 class="fw-bold text-dark mb-1" style="font-size: 1.45rem; letter-spacing: -0.3px;">Hallo, {{ session('active_role') ?: ucfirst(str_replace('_', ' ', auth()->user()?->role ?? 'Pengguna')) }}</h4>
                 <p class="text-muted mb-0" style="font-size: 0.95rem;">
                     Platform Pembelajaran Digital Kementerian Ketenagakerjaan
                 </p>
@@ -536,7 +536,7 @@
     <div class="card bg-white border-0 shadow-sm rounded-4 mb-4 p-4 position-relative overflow-hidden">
         <div class="row align-items-center">
             <div class="col-md-8">
-                <h4 class="fw-bold text-dark mb-1" style="font-size: 1.45rem; letter-spacing: -0.3px;">Dashboard KCLC Learning Center</h4>
+                <h4 class="fw-bold text-dark mb-1" style="font-size: 1.45rem; letter-spacing: -0.3px;">Hallo, {{ session('active_role') ?: ucfirst(str_replace('_', ' ', auth()->user()?->role ?? 'Pengguna')) }}</h4>
                 <p class="text-muted mb-0" style="font-size: 0.95rem;">
                     Platform Pembelajaran Digital PPSDM Kementerian Ketenagakerjaan
                 </p>
@@ -573,174 +573,186 @@
     <div class="text-muted small">Ringkasan data dan aktivitas sistem pembelajaran</div>
 </div>
 
-<!-- 10 Stat Cards: Fluid Responsive Grid (Tanpa Celah / Bolong) -->
+<!-- 10 Stat Cards: Modul Aktif Sistem Saat Ini -->
 <div class="row row-cols-1 row-cols-md-2 row-cols-xl-5 g-3 mb-4">
-    <!-- Card 1 -->
+    <!-- Card 1: Tahun Kurikulum -->
     <div class="col">
-        <div class="card p-3 border shadow-sm rounded-3 bg-white h-100">
-            <div class="d-flex justify-content-between align-items-center">
-                <div class="d-flex align-items-center gap-3">
-                    <div class="d-flex align-items-center justify-content-center rounded-2 flex-shrink-0" style="width: 44px; height: 44px; background-color: #EEF2FF; color: #4F46E5;">
-                        <i class="bi bi-easel fs-4"></i>
-                    </div>
-                    <div>
-                        <div class="text-muted small fw-medium text-truncate">Pelatihan Diklat</div>
-                        <h3 class="fw-bold text-dark mb-0 lh-1 counter-animate" data-target="{{ $kclcStats['total_pelatihan'] }}">{{ $kclcStats['total_pelatihan'] }}</h3>
+        <a href="{{ route('tahun-kurikulum.index') }}" class="text-decoration-none">
+            <div class="card p-3 border shadow-sm rounded-3 bg-white h-100">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div class="d-flex align-items-center gap-3">
+                        <div class="d-flex align-items-center justify-content-center rounded-2 flex-shrink-0" style="width: 44px; height: 44px; background-color: #EEF2FF; color: #4F46E5;">
+                            <i class="bi bi-calendar-range fs-4"></i>
+                        </div>
+                        <div>
+                            <div class="text-muted small fw-medium text-truncate">Tahun Kurikulum</div>
+                            <h3 class="fw-bold text-dark mb-0 lh-1 counter-animate" data-target="{{ $kclcStats['total_kurikulum'] ?? 0 }}">{{ $kclcStats['total_kurikulum'] ?? 0 }}</h3>
+                        </div>
                     </div>
                 </div>
-                <span class="badge rounded-pill fw-medium" style="background-color: #EEF2FF; color: #4F46E5; font-size: 0.72rem; padding: 0.35rem 0.6rem;">Pelatihan</span>
             </div>
-        </div>
+        </a>
     </div>
 
-    <!-- Card 2 -->
+    <!-- Card 2: Nama Pelatihan -->
     <div class="col">
-        <div class="card p-3 border shadow-sm rounded-3 bg-white h-100">
-            <div class="d-flex justify-content-between align-items-center">
-                <div class="d-flex align-items-center gap-3">
-                    <div class="d-flex align-items-center justify-content-center rounded-2 flex-shrink-0" style="width: 44px; height: 44px; background-color: #E0F2FE; color: #0284C7;">
-                        <i class="bi bi-journal-text fs-4"></i>
-                    </div>
-                    <div>
-                        <div class="text-muted small fw-medium text-truncate">Kelas</div>
-                        <h3 class="fw-bold text-dark mb-0 lh-1 counter-animate" data-target="{{ $kclcStats['total_kelas'] }}">{{ $kclcStats['total_kelas'] }}</h3>
+        <a href="{{ route('pelatihan.index') }}" class="text-decoration-none">
+            <div class="card p-3 border shadow-sm rounded-3 bg-white h-100">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div class="d-flex align-items-center gap-3">
+                        <div class="d-flex align-items-center justify-content-center rounded-2 flex-shrink-0" style="width: 44px; height: 44px; background-color: #E0F2FE; color: #0284C7;">
+                            <i class="bi bi-easel fs-4"></i>
+                        </div>
+                        <div>
+                            <div class="text-muted small fw-medium text-truncate">Nama Pelatihan</div>
+                            <h3 class="fw-bold text-dark mb-0 lh-1 counter-animate" data-target="{{ $kclcStats['total_pelatihan'] ?? 0 }}">{{ $kclcStats['total_pelatihan'] ?? 0 }}</h3>
+                        </div>
                     </div>
                 </div>
-                <span class="badge rounded-pill fw-medium" style="background-color: #E0F2FE; color: #0284C7; font-size: 0.72rem; padding: 0.35rem 0.6rem;">Kelas</span>
             </div>
-        </div>
+        </a>
     </div>
 
-    <!-- Card 3 -->
+    <!-- Card 3: Angkatan -->
     <div class="col">
-        <div class="card p-3 border shadow-sm rounded-3 bg-white h-100">
-            <div class="d-flex justify-content-between align-items-center">
-                <div class="d-flex align-items-center gap-3">
-                    <div class="d-flex align-items-center justify-content-center rounded-2 flex-shrink-0" style="width: 44px; height: 44px; background-color: #ECFDF5; color: #059669;">
-                        <i class="bi bi-door-open fs-4"></i>
-                    </div>
-                    <div>
-                        <div class="text-muted small fw-medium text-truncate">Ruangan</div>
-                        <h3 class="fw-bold text-dark mb-0 lh-1 counter-animate" data-target="{{ $kclcStats['total_ruangan'] }}">{{ $kclcStats['total_ruangan'] }}</h3>
+        <a href="{{ route('angkatan.index') }}" class="text-decoration-none">
+            <div class="card p-3 border shadow-sm rounded-3 bg-white h-100">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div class="d-flex align-items-center gap-3">
+                        <div class="d-flex align-items-center justify-content-center rounded-2 flex-shrink-0" style="width: 44px; height: 44px; background-color: #EEF2FF; color: #4F46E5;">
+                            <i class="bi bi-layers fs-4"></i>
+                        </div>
+                        <div>
+                            <div class="text-muted small fw-medium text-truncate">Angkatan</div>
+                            <h3 class="fw-bold text-dark mb-0 lh-1 counter-animate" data-target="{{ $kclcStats['total_angkatan'] ?? 0 }}">{{ $kclcStats['total_angkatan'] ?? 0 }}</h3>
+                        </div>
                     </div>
                 </div>
-                <span class="badge rounded-pill fw-medium" style="background-color: #D1FAE5; color: #059669; font-size: 0.72rem; padding: 0.35rem 0.6rem;">Ruangan</span>
             </div>
-        </div>
+        </a>
     </div>
 
-    <!-- Card 4 -->
+    <!-- Card 4: Kelas -->
     <div class="col">
-        <div class="card p-3 border shadow-sm rounded-3 bg-white h-100">
-            <div class="d-flex justify-content-between align-items-center">
+        <a href="{{ route('kelas-mapel.index') }}" class="text-decoration-none">
+            <div class="card p-3 border shadow-sm rounded-3 bg-white h-100">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div class="d-flex align-items-center gap-3">
+                        <div class="d-flex align-items-center justify-content-center rounded-2 flex-shrink-0" style="width: 44px; height: 44px; background-color: #E0F2FE; color: #0284C7;">
+                            <i class="bi bi-journal-text fs-4"></i>
+                        </div>
+                        <div>
+                            <div class="text-muted small fw-medium text-truncate">Kelas</div>
+                            <h3 class="fw-bold text-dark mb-0 lh-1 counter-animate" data-target="{{ $kclcStats['total_kelas'] ?? 0 }}">{{ $kclcStats['total_kelas'] ?? 0 }}</h3>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </a>
+    </div>
+
+    <!-- Card 5: Ruangan -->
+    <div class="col">
+        <a href="{{ route('ruangan.index') }}" class="text-decoration-none">
+            <div class="card p-3 border shadow-sm rounded-3 bg-white h-100">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div class="d-flex align-items-center gap-3">
+                        <div class="d-flex align-items-center justify-content-center rounded-2 flex-shrink-0" style="width: 44px; height: 44px; background-color: #ECFDF5; color: #059669;">
+                            <i class="bi bi-door-open fs-4"></i>
+                        </div>
+                        <div>
+                            <div class="text-muted small fw-medium text-truncate">Ruangan</div>
+                            <h3 class="fw-bold text-dark mb-0 lh-1 counter-animate" data-target="{{ $kclcStats['total_ruangan'] ?? 0 }}">{{ $kclcStats['total_ruangan'] ?? 0 }}</h3>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </a>
+    </div>
+
+    <!-- Card 6: Mata Pelatihan -->
+    <div class="col">
+        <a href="{{ route('mata-pelatihan.index') }}" class="text-decoration-none">
+            <div class="card p-3 border shadow-sm rounded-3 bg-white h-100">
                 <div class="d-flex align-items-center gap-3">
                     <div class="d-flex align-items-center justify-content-center rounded-2 flex-shrink-0" style="width: 44px; height: 44px; background-color: #FEF3C7; color: #D97706;">
-                        <i class="bi bi-card-checklist fs-4"></i>
+                        <i class="bi bi-journal-bookmark fs-4"></i>
                     </div>
                     <div>
-                        <div class="text-muted small fw-medium text-truncate">Penilaian Sikap</div>
-                        <h3 class="fw-bold text-dark mb-0 lh-1 counter-animate" data-target="{{ $kclcStats['total_sikap'] }}">{{ $kclcStats['total_sikap'] }}</h3>
+                        <div class="text-muted small fw-medium text-truncate">Mata Pelatihan</div>
+                        <h3 class="fw-bold text-dark mb-0 lh-1 counter-animate" data-target="{{ $kclcStats['total_mata_pelatihan'] ?? 0 }}">{{ $kclcStats['total_mata_pelatihan'] ?? 0 }}</h3>
                     </div>
                 </div>
-                <span class="badge rounded-pill fw-medium" style="background-color: #FEF3C7; color: #D97706; font-size: 0.72rem; padding: 0.35rem 0.6rem;">Penilaian</span>
             </div>
-        </div>
+        </a>
     </div>
 
-    <!-- Card 5 -->
+    <!-- Card 7: Widyaiswara -->
     <div class="col">
-        <div class="card p-3 border shadow-sm rounded-3 bg-white h-100">
-            <div class="d-flex justify-content-between align-items-center">
-                <div class="d-flex align-items-center gap-3">
-                    <div class="d-flex align-items-center justify-content-center rounded-2 flex-shrink-0" style="width: 44px; height: 44px; background-color: #FEE2E2; color: #DC2626;">
-                        <i class="bi bi-file-earmark-check fs-4"></i>
-                    </div>
-                    <div>
-                        <div class="text-muted small fw-medium text-truncate">Form Evaluasi</div>
-                        <h3 class="fw-bold text-dark mb-0 lh-1 counter-animate" data-target="{{ $kclcStats['total_evaluasi'] }}">{{ $kclcStats['total_evaluasi'] }}</h3>
-                    </div>
-                </div>
-                <span class="badge rounded-pill fw-medium" style="background-color: #FEE2E2; color: #DC2626; font-size: 0.72rem; padding: 0.35rem 0.6rem;">Evaluasi</span>
-            </div>
-        </div>
-    </div>
-
-    <!-- Card 6 -->
-    <div class="col">
-        <div class="card p-3 border shadow-sm rounded-3 bg-white h-100">
-            <div class="d-flex justify-content-between align-items-center">
+        <a href="{{ route('widyaiswara.index') }}" class="text-decoration-none">
+            <div class="card p-3 border shadow-sm rounded-3 bg-white h-100">
                 <div class="d-flex align-items-center gap-3">
                     <div class="d-flex align-items-center justify-content-center rounded-2 flex-shrink-0" style="width: 44px; height: 44px; background-color: #EEF2FF; color: #4F46E5;">
-                        <i class="bi bi-people-fill fs-4"></i>
+                        <i class="bi bi-person-badge fs-4"></i>
                     </div>
                     <div>
-                        <div class="text-muted small fw-medium text-truncate">Angkatan</div>
-                        <h3 class="fw-bold text-dark mb-0 lh-1 counter-animate" data-target="{{ $kclcStats['total_angkatan'] }}">{{ $kclcStats['total_angkatan'] }}</h3>
+                        <div class="text-muted small fw-medium text-truncate">Widyaiswara</div>
+                        <h3 class="fw-bold text-dark mb-0 lh-1 counter-animate" data-target="{{ $kclcStats['total_widyaiswara'] ?? 0 }}">{{ $kclcStats['total_widyaiswara'] ?? 0 }}</h3>
                     </div>
                 </div>
-                <span class="badge rounded-pill fw-medium" style="background-color: #EEF2FF; color: #4F46E5; font-size: 0.72rem; padding: 0.35rem 0.6rem;">Angkatan</span>
             </div>
-        </div>
+        </a>
     </div>
 
-    <!-- Card 7 -->
+    <!-- Card 8: Narasumber -->
     <div class="col">
-        <div class="card p-3 border shadow-sm rounded-3 bg-white h-100">
-            <div class="d-flex align-items-center gap-3">
-                <div class="d-flex align-items-center justify-content-center rounded-2 flex-shrink-0" style="width: 44px; height: 44px; background-color: #EEF2FF; color: #4F46E5;">
-                    <i class="bi bi-easel fs-4"></i>
-                </div>
-                <div>
-                    <div class="text-muted small fw-medium text-truncate">Pelatihan Diklat</div>
-                    <h3 class="fw-bold text-dark mb-0 lh-1 counter-animate" data-target="{{ $kclcStats['total_pelatihan'] }}">{{ $kclcStats['total_pelatihan'] }}</h3>
+        <a href="{{ route('narasumber.index') }}" class="text-decoration-none">
+            <div class="card p-3 border shadow-sm rounded-3 bg-white h-100">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="d-flex align-items-center justify-content-center rounded-2 flex-shrink-0" style="width: 44px; height: 44px; background-color: #E0F2FE; color: #0284C7;">
+                        <i class="bi bi-person-lines-fill fs-4"></i>
+                    </div>
+                    <div>
+                        <div class="text-muted small fw-medium text-truncate">Narasumber</div>
+                        <h3 class="fw-bold text-dark mb-0 lh-1 counter-animate" data-target="{{ $kclcStats['total_narasumber'] ?? 0 }}">{{ $kclcStats['total_narasumber'] ?? 0 }}</h3>
+                    </div>
                 </div>
             </div>
-        </div>
+        </a>
     </div>
 
-    <!-- Card 8 -->
+    <!-- Card 9: Kalender -->
     <div class="col">
-        <div class="card p-3 border shadow-sm rounded-3 bg-white h-100">
-            <div class="d-flex align-items-center gap-3">
-                <div class="d-flex align-items-center justify-content-center rounded-2 flex-shrink-0" style="width: 44px; height: 44px; background-color: #E0F2FE; color: #0284C7;">
-                    <i class="bi bi-person-fill fs-4"></i>
-                </div>
-                <div>
-                    <div class="text-muted small fw-medium text-truncate">Peserta</div>
-                    <h3 class="fw-bold text-dark mb-0 lh-1 counter-animate" data-target="{{ $kclcStats['total_peserta'] }}">{{ number_format($kclcStats['total_peserta']) }}</h3>
+        <a href="{{ route('jadwal.index') }}" class="text-decoration-none">
+            <div class="card p-3 border shadow-sm rounded-3 bg-white h-100">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="d-flex align-items-center justify-content-center rounded-2 flex-shrink-0" style="width: 44px; height: 44px; background-color: #ECFDF5; color: #059669;">
+                        <i class="bi bi-calendar3 fs-4"></i>
+                    </div>
+                    <div>
+                        <div class="text-muted small fw-medium text-truncate">Kalender Jadwal</div>
+                        <h3 class="fw-bold text-dark mb-0 lh-1 counter-animate" data-target="{{ $kclcStats['total_jadwal'] ?? 0 }}">{{ number_format($kclcStats['total_jadwal'] ?? 0) }}</h3>
+                    </div>
                 </div>
             </div>
-        </div>
+        </a>
     </div>
 
-    <!-- Card 9 -->
+    <!-- Card 10: Konversi JP -->
     <div class="col">
-        <div class="card p-3 border shadow-sm rounded-3 bg-white h-100">
-            <div class="d-flex align-items-center gap-3">
-                <div class="d-flex align-items-center justify-content-center rounded-2 flex-shrink-0" style="width: 44px; height: 44px; background-color: #ECFDF5; color: #059669;">
-                    <i class="bi bi-check-circle-fill fs-4"></i>
-                </div>
-                <div>
-                    <div class="text-muted small fw-medium text-truncate">Presensi Hadir</div>
-                    <h3 class="fw-bold text-dark mb-0 lh-1 counter-animate" data-target="{{ $kclcStats['total_presensi'] }}">{{ number_format($kclcStats['total_presensi']) }}</h3>
+        <a href="{{ route('konversi.index') }}" class="text-decoration-none">
+            <div class="card p-3 border shadow-sm rounded-3 bg-white h-100">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="d-flex align-items-center justify-content-center rounded-2 flex-shrink-0" style="width: 44px; height: 44px; background-color: #FEF3C7; color: #D97706;">
+                        <i class="bi bi-arrow-left-right fs-4"></i>
+                    </div>
+                    <div>
+                        <div class="text-muted small fw-medium text-truncate">Konversi JP</div>
+                        <h3 class="fw-bold text-dark mb-0 lh-1 counter-animate" data-target="{{ $kclcStats['total_konversi'] ?? 0 }}">{{ $kclcStats['total_konversi'] ?? 0 }}</h3>
+                    </div>
                 </div>
             </div>
-        </div>
-    </div>
-
-    <!-- Card 10 -->
-    <div class="col">
-        <div class="card p-3 border shadow-sm rounded-3 bg-white h-100">
-            <div class="d-flex align-items-center gap-3">
-                <div class="d-flex align-items-center justify-content-center rounded-2 flex-shrink-0" style="width: 44px; height: 44px; background-color: #FEF3C7; color: #D97706;">
-                    <i class="bi bi-clipboard2-check fs-4"></i>
-                </div>
-                <div>
-                    <div class="text-muted small fw-medium text-truncate">Evaluasi Selesai</div>
-                    <h3 class="fw-bold text-dark mb-0 lh-1 counter-animate" data-target="{{ $kclcStats['evaluasi_selesai'] }}">{{ $kclcStats['evaluasi_selesai'] }}</h3>
-                </div>
-            </div>
-        </div>
+        </a>
     </div>
 </div>
 
@@ -1063,22 +1075,22 @@
             </div>
         </div>
 
-        <!-- Jadwal Pelatihan Mendatang -->
+        <!-- Kalender Jadwal Mendatang -->
         <div class="card-custom">
             <div class="card-custom-header">
                 <h5 class="card-custom-title">
-                    <i class="bi bi-calendar-event-fill text-primary"></i> Jadwal Pelatihan Mendatang
+                    <i class="bi bi-calendar-event-fill text-primary"></i> Kalender Jadwal Mendatang
                 </h5>
                 <a href="{{ route('jadwal.index') }}" class="btn btn-sm btn-outline-primary">
-                    Kelola Jadwal <i class="bi bi-arrow-right"></i>
+                    Buka Kalender <i class="bi bi-arrow-right"></i>
                 </a>
             </div>
             <div class="table-responsive">
                 <table class="table table-custom">
                     <thead>
                         <tr>
-                            <th>Tanggal & Waktu</th>
-                            <th>Pelatihan & Angkatan</th>
+                            <th>Tanggal &amp; Waktu</th>
+                            <th>Nama Pelatihan &amp; Angkatan</th>
                             <th>Mata Pelatihan</th>
                             <th>Pengajar</th>
                             <th>Status</th>
@@ -1092,10 +1104,10 @@
                                     <div class="text-muted small">{{ substr($jdw->jam_mulai, 0, 5) }} - {{ substr($jdw->jam_selesai, 0, 5) }} WIB</div>
                                 </td>
                                 <td>
-                                    <div class="fw-bold text-dark">{{ $jdw->mataPelatihan->angkatan->pelatihan->nama_pelatihan }}</div>
-                                    <span class="badge bg-light text-secondary border">{{ $jdw->mataPelatihan->angkatan->nomor_angkatan }}</span>
+                                    <div class="fw-bold text-dark">{{ $jdw->mataPelatihan?->angkatan?->pelatihan?->nama_pelatihan ?? $jdw->mataPelatihan?->pelatihan?->nama_pelatihan ?? '-' }}</div>
+                                    <span class="badge bg-light text-secondary border">{{ $jdw->mataPelatihan?->angkatan?->nomor_angkatan ?? '-' }}</span>
                                 </td>
-                                <td>{{ $jdw->mataPelatihan->nama_mata_pelatihan }}</td>
+                                <td>{{ $jdw->mataPelatihan?->nama_mata_pelatihan ?? '-' }}</td>
                                 <td>
                                     <span class="text-dark fw-medium">{{ $jdw->penugasanPengajar ? $jdw->penugasanPengajar->pengajar_nama : 'Belum Ditugaskan' }}</span>
                                 </td>
@@ -1155,449 +1167,16 @@
 
 @push('scripts')
 <script>
-document.addEventListener('DOMContentLoaded', function () {
-    // 0. Chart Pengajar (LMS MOOC)
-    const ctxPesertaLms = document.getElementById('chartJumlahPesertaLms');
-    if (ctxPesertaLms) {
-        new Chart(ctxPesertaLms, {
-            type: 'bar',
-            data: {
-                labels: ['Pengantar Kerja PPPK', 'Pengawas Naker', 'Mediator HI', 'Instruktur', 'K3 Listrik'],
-                datasets: [{
-                    label: 'Jumlah Peserta',
-                    data: [143, 112, 104, 98, 76],
-                    backgroundColor: '#0284C7',
-                    borderRadius: 6
-                }]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                plugins: {
-                    legend: { display: false }
-                },
-                scales: {
-                    y: {
-                        beginAtZero: true,
-                        ticks: { stepSize: 50 }
-                    }
-                }
-            }
-        });
-    }
-
-    const ctxProsentaseLms = document.getElementById('chartProsentasePesertaLms');
-    if (ctxProsentaseLms) {
-        new Chart(ctxProsentaseLms, {
-            type: 'doughnut',
-            data: {
-                labels: ['Pengantar Kerja', 'Pengawas Naker', 'Mediator HI', 'Instruktur', 'Lainnya'],
-                datasets: [{
-                    data: [35, 25, 20, 12, 8],
-                    backgroundColor: ['#0284C7', '#10B981', '#F59E0B', '#6366F1', '#94A3B8'],
-                    borderWidth: 2,
-                    borderColor: '#ffffff'
-                }]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                plugins: {
-                    legend: {
-                        position: 'right'
-                    }
-                },
-                cutout: '65%'
-            }
-        });
-    }
-    // 0.B Admin KMS & LMS Charts (Sesuai Gambar 2)
-    const ctxViewKms = document.getElementById('chartJumlahViewKms');
-    if (ctxViewKms) {
-        new Chart(ctxViewKms, {
-            type: 'bar',
-            data: {
-                labels: [
-                    'Pelatihan Kepemimpinan Struktural',
-                    'Pelatihan Dasar CPNS/PPPK',
-                    'Pelatihan Vokasi & Produktivitas',
-                    'Penempatan & Perluasan Naker',
-                    'Pengawasan Ketenagakerjaan',
-                    'Pengujian K3',
-                    'Hubungan Industrial & Jamsos',
-                    'Pelatihan SDM Aparatur',
-                    'Pelatihan Teknis'
-                ],
-                datasets: [{
-                    label: 'Total View KMS',
-                    data: [445, 177, 3041, 2837, 5505, 2301, 5053, 7674, 1730],
-                    backgroundColor: ['#2563EB', '#38BDF8', '#10B981', '#F97316', '#4F46E5', '#A855F7', '#06B6D4', '#EF4444', '#F59E0B'],
-                    borderRadius: 4
-                }]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                plugins: {
-                    legend: { display: false }
-                },
-                scales: {
-                    y: {
-                        beginAtZero: true,
-                        ticks: {
-                            callback: function(value) {
-                                return value >= 1000 ? (value / 1000) + 'k' : value;
-                            }
-                        }
-                    },
-                    x: {
-                        ticks: {
-                            font: { size: 9 },
-                            maxRotation: 45,
-                            minRotation: 25
-                        }
-                    }
-                }
-            }
-        });
-    }
-
-    const ctxPctViewKms = document.getElementById('chartProsentaseViewKms');
-    if (ctxPctViewKms) {
-        new Chart(ctxPctViewKms, {
-            type: 'pie',
-            data: {
-                labels: [
-                    'Pelatihan SDM Aparatur: 26.3 %',
-                    'Pengawasan Ketenagakerjaan: 19.0 %',
-                    'Hubungan Industrial & Jamsos: 17.5 %',
-                    'Vokasi & Produktivitas: 10.5 %',
-                    'Penempatan & Perluasan Naker: 10.2 %',
-                    'Pengujian K3: 8.0 %',
-                    'Pelatihan Teknis: 6.0 %',
-                    'Kepemimpinan Struktural: 1.5 %',
-                    'Dasar CPNS/PPPK: 0.6 %'
-                ],
-                datasets: [{
-                    data: [26.3, 19.0, 17.5, 10.5, 10.2, 8.0, 6.0, 1.5, 0.6],
-                    backgroundColor: ['#EF4444', '#4F46E5', '#06B6D4', '#10B981', '#F97316', '#A855F7', '#F59E0B', '#2563EB', '#38BDF8'],
-                    borderWidth: 2,
-                    borderColor: '#ffffff'
-                }]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                plugins: {
-                    legend: {
-                        position: 'right',
-                        labels: {
-                            font: { size: 9 },
-                            boxWidth: 12
-                        }
-                    }
-                }
-            }
-        });
-    }
-
-    const ctxPctPesertaLms = document.getElementById('chartProsentasePesertaLmsAdmin');
-    if (ctxPctPesertaLms) {
-        new Chart(ctxPctPesertaLms, {
-            type: 'pie',
-            data: {
-                labels: [
-                    'Hubungan Industrial & Jamsos: 33.1 %',
-                    'Penempatan & Perluasan Naker: 26.5 %',
-                    'Pengawasan Ketenagakerjaan: 21.1 %',
-                    'Pengujian K3: 12.2 %',
-                    'Vokasi & Produktivitas: 2.8 %',
-                    'Instruktur: 2.5 %',
-                    'SDM Aparatur: 1.4 %',
-                    'Dasar CPNS/PPPK: 0.5 %'
-                ],
-                datasets: [{
-                    data: [33.1, 26.5, 21.1, 12.2, 2.8, 2.5, 1.4, 0.5],
-                    backgroundColor: ['#A855F7', '#10B981', '#F97316', '#2563EB', '#06B6D4', '#6366F1', '#EAB308', '#38BDF8'],
-                    borderWidth: 2,
-                    borderColor: '#ffffff'
-                }]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                plugins: {
-                    legend: {
-                        position: 'right',
-                        labels: {
-                            font: { size: 9 },
-                            boxWidth: 12
-                        }
-                    }
-                }
-            }
-        });
-    }
-
-    const ctxJmlPesertaLms = document.getElementById('chartJumlahPesertaLmsAdmin');
-    if (ctxJmlPesertaLms) {
-        new Chart(ctxJmlPesertaLms, {
-            type: 'bar',
-            data: {
-                labels: [
-                    'Dasar CPNS/PPPK',
-                    'Vokasi & Produktivitas',
-                    'Penempatan & Perluasan Naker',
-                    'Pengawasan Ketenagakerjaan',
-                    'Pengujian K3',
-                    'Hubungan Industrial & Jamsos',
-                    'SDM Aparatur',
-                    'Pelatihan Teknis'
-                ],
-                datasets: [{
-                    label: 'Total Peserta',
-                    data: [23, 101, 1020, 810, 468, 1274, 55, 95],
-                    backgroundColor: ['#2563EB', '#4F46E5', '#10B981', '#F97316', '#0284C7', '#A855F7', '#06B6D4', '#EF4444'],
-                    borderRadius: 4
-                }]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                plugins: {
-                    legend: { display: false }
-                },
-                scales: {
-                    y: {
-                        beginAtZero: true,
-                        ticks: { stepSize: 500 }
-                    },
-                    x: {
-                        ticks: {
-                            font: { size: 9 },
-                            maxRotation: 45,
-                            minRotation: 25
-                        }
-                    }
-                }
-            }
-        });
-    }
-
-    // 1. Chart Bar/Line Bulanan
-    const ctxMonthly = document.getElementById('jpMonthlyChart');
-    if (ctxMonthly) {
-        new Chart(ctxMonthly, {
-            type: 'bar',
-            data: {
-                labels: {!! json_encode($stats['chart_labels']) !!},
-                datasets: [
-                    {
-                        label: 'JP Tatap Muka (A)',
-                        data: {!! json_encode($stats['chart_tatap_muka']) !!},
-                        backgroundColor: '#2563EB',
-                        borderRadius: 4,
-                    },
-                    {
-                        label: 'JP Konversi (B)',
-                        data: {!! json_encode($stats['chart_konversi']) !!},
-                        backgroundColor: '#60A5FA',
-                        borderRadius: 4,
-                    }
-                ]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                plugins: {
-                    legend: {
-                        position: 'top',
-                    },
-                    tooltip: {
-                        callbacks: {
-                            label: function(context) {
-                                return context.dataset.label + ': ' + context.parsed.y + ' JP';
-                            }
-                        }
-                    }
-                },
-                scales: {
-                    x: {
-                        grid: { display: false }
-                    },
-                    y: {
-                        beginAtZero: true,
-                        ticks: {
-                            stepSize: 10
-                        }
-                    }
-                }
-            }
-        });
-    }
-
-    // 2. Donut Chart Status WI
-    const ctxStatus = document.getElementById('wiStatusChart');
-    if (ctxStatus) {
-        new Chart(ctxStatus, {
-            type: 'doughnut',
-            data: {
-                labels: ['Melebihi', 'Memenuhi', 'Belum Memenuhi'],
-                datasets: [{
-                    data: [
-                        {{ $stats['wi_melebihi'] }},
-                        {{ $stats['wi_memenuhi'] }},
-                        {{ $stats['wi_belum_memenuhi'] }}
-                    ],
-                    backgroundColor: ['#2563EB', '#16A34A', '#DC2626'],
-                    borderWidth: 2,
-                    borderColor: '#ffffff'
-                }]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                plugins: {
-                    legend: { display: false }
-                },
-                cutout: '70%'
-            }
-        });
-    }
-
-    // ==============================================================
-    // PAGINATION INTERAKTIF: STATISTIK PELATIHAN (DROPDOWN 5 / 10 / DLL)
-    // ==============================================================
-    const rows = Array.from(document.querySelectorAll('.pelatihan-stat-row'));
-    const selectPerPage = document.getElementById('selectPelatihanPerPage');
-    const tableInfo = document.getElementById('pelatihanTableInfo');
-    const paginationList = document.getElementById('pelatihanPaginationList');
-
-    if (rows.length > 0 && selectPerPage && paginationList) {
-        let currentPage = 1;
-        // Default 5 baris sesuai permintaan user
-        let perPageSetting = localStorage.getItem('kclc_pelatihan_per_page');
-        let perPage = 5;
-        if (['5', '10', '25', '50'].includes(String(perPageSetting))) {
-            perPage = parseInt(perPageSetting);
-            selectPerPage.value = String(perPage);
-        } else {
-            perPage = 5;
-            selectPerPage.value = '5';
-        }
-
-        function renderPelatihanTable() {
-            const totalRows = rows.length;
-            const effectivePerPage = perPage;
-            const totalPages = effectivePerPage > 0 ? Math.ceil(totalRows / effectivePerPage) : 1;
-
-            if (currentPage > totalPages) {
-                currentPage = totalPages;
-            }
-            if (currentPage < 1) {
-                currentPage = 1;
-            }
-
-            const startIdx = (currentPage - 1) * effectivePerPage;
-            const endIdx = effectivePerPage === totalRows ? totalRows : Math.min(startIdx + effectivePerPage, totalRows);
-
-            // Tampilkan / Sembunyikan baris
-            rows.forEach((row, index) => {
-                if (index >= startIdx && index < endIdx) {
-                    row.style.display = '';
-                } else {
-                    row.style.display = 'none';
-                }
-            });
-
-            // Update keterangan info
-            if (tableInfo) {
-                if (totalRows === 0) {
-                    tableInfo.textContent = 'Tidak ada data';
-                } else {
-                    tableInfo.textContent = `Menampilkan ${startIdx + 1} s/d ${endIdx} dari ${totalRows} data`;
-                }
-            }
-
-            // Render tombol navigasi pagination (dengan windowing ellipsis agar rapi & tidak meluber)
-            paginationList.innerHTML = '';
-            if (totalPages <= 1) {
-                return;
-            }
-
-            // Tombol Prev
-            const prevLi = document.createElement('li');
-            prevLi.className = `page-item ${currentPage === 1 ? 'disabled' : ''}`;
-            prevLi.innerHTML = `<button type="button" class="page-link py-1 px-2.5 text-dark small" style="border-radius: 4px; border: 1px solid #E2E8F0; min-height: 28px;" ${currentPage === 1 ? 'disabled' : ''}>Prev</button>`;
-            prevLi.addEventListener('click', (e) => {
-                e.preventDefault();
-                if (currentPage > 1) {
-                    currentPage--;
-                    renderPelatihanTable();
-                }
-            });
-            paginationList.appendChild(prevLi);
-
-            // Algoritma Range Windowing (Maksimal 7-8 tombol agar tidak meluber)
-            function getPaginationRange(current, total) {
-                if (total <= 7) {
-                    return Array.from({ length: total }, (_, i) => i + 1);
-                }
-                if (current <= 4) {
-                    return [1, 2, 3, 4, 5, '...', total];
-                }
-                if (current >= total - 3) {
-                    return [1, '...', total - 4, total - 3, total - 2, total - 1, total];
-                }
-                return [1, '...', current - 1, current, current + 1, '...', total];
-            }
-
-            const range = getPaginationRange(currentPage, totalPages);
-
-            range.forEach(item => {
-                const pageLi = document.createElement('li');
-                if (item === '...') {
-                    pageLi.className = 'page-item disabled';
-                    pageLi.innerHTML = `<span class="page-link py-1 px-2 text-muted border-0 bg-transparent small fw-bold">...</span>`;
-                } else {
-                    const isActive = (item === currentPage);
-                    pageLi.className = `page-item ${isActive ? 'active' : ''}`;
-                    pageLi.innerHTML = `<button type="button" class="page-link py-1 px-2.5 small fw-semibold" style="border-radius: 4px; min-width: 30px; height: 30px; display: inline-flex; align-items: center; justify-content: center; ${isActive ? 'background-color: #0B1727; border-color: #0B1727; color: #FFFFFF;' : 'border: 1px solid #E2E8F0; color: #1E293B;'}">${item}</button>`;
-                    pageLi.addEventListener('click', (e) => {
-                        e.preventDefault();
-                        if (currentPage !== item) {
-                            currentPage = item;
-                            renderPelatihanTable();
-                        }
-                    });
-                }
-                paginationList.appendChild(pageLi);
-            });
-
-            // Tombol Next
-            const nextLi = document.createElement('li');
-            nextLi.className = `page-item ${currentPage === totalPages ? 'disabled' : ''}`;
-            nextLi.innerHTML = `<button type="button" class="page-link py-1 px-2.5 text-dark small" style="border-radius: 4px; border: 1px solid #E2E8F0; min-height: 28px;" ${currentPage === totalPages ? 'disabled' : ''}>Next</button>`;
-            nextLi.addEventListener('click', (e) => {
-                e.preventDefault();
-                if (currentPage < totalPages) {
-                    currentPage++;
-                    renderPelatihanTable();
-                }
-            });
-            paginationList.appendChild(nextLi);
-        }
-
-        selectPerPage.addEventListener('change', function() {
-            perPage = parseInt(this.value) || 5;
-            localStorage.setItem('kclc_pelatihan_per_page', String(perPage));
-            currentPage = 1;
-            renderPelatihanTable();
-        });
-
-        // Inisialisasi awal
-        renderPelatihanTable();
-    }
-});
+window.DashboardConfig = {
+    chartLabels: @json($stats['chart_labels']),
+    chartTatapMuka: @json($stats['chart_tatap_muka']),
+    chartKonversi: @json($stats['chart_konversi']),
+    wiStatusData: [
+        {{ $stats['wi_melebihi'] }},
+        {{ $stats['wi_memenuhi'] }},
+        {{ $stats['wi_belum_memenuhi'] }}
+    ]
+};
 </script>
+<script src="{{ asset('assets/js/pages/dashboard.js') }}?v={{ time() }}"></script>
 @endpush

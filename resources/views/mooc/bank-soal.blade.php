@@ -358,10 +358,10 @@
                                                 </button>
 
                                                 <!-- Tombol Hapus Soal Ini -->
-                                                <form action="{{ route('mooc.bank-soal.butir.delete', ['id' => $p->id, 'soalId' => $item['id']]) }}" method="POST" class="d-inline" onsubmit="return confirm('Hapus butir soal #{{ $itemIndex + 1 }} ini?')">
+                                                <form id="del-soal-{{ $item['id'] }}" action="{{ route('mooc.bank-soal.butir.delete', ['id' => $p->id, 'soalId' => $item['id']]) }}" method="POST" class="d-inline">
                                                     @csrf
                                                     @method('DELETE')
-                                                    <button type="submit" class="btn btn-sm text-danger p-0 px-1 border-0" title="Hapus Soal Ini">
+                                                    <button type="button" class="btn btn-sm text-danger p-0 px-1 border-0" title="Hapus Soal Ini" onclick="confirmDelete('del-soal-{{ $item['id'] }}', 'Hapus butir soal #{{ $itemIndex + 1 }} ini?')">
                                                         <i class="bi bi-trash3 fs-6"></i>
                                                     </button>
                                                 </form>

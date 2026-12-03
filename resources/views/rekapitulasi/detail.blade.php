@@ -75,6 +75,52 @@
         </div>
     </div>
 
+    <!-- PANEL VERIFIKASI KEPALA PUSAT & STATUS PEMBAYARAN -->
+    @php
+        $verifStatus = $verifikasi?->status ?? 'Menunggu';
+        $verifAlertClass = $verifStatus === 'Disetujui' ? 'alert-success' : ($verifStatus === 'Ditolak' ? 'alert-danger' : 'alert-warning');
+        $isPaidDetail = ($verifStatus === 'Disetujui') && (($rekap['kekurangan_jp'] ?? 0) <= 0);
+    @endphp
+    <div class="alert {{ $verifAlertClass }} d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-4 no-print">
+        <div>
+            <strong>Status Verifikasi Kepala Pusat: {{ $verifStatus }}</strong>
+            &bull;
+            <span class="badge {{ $isPaidDetail ? 'bg-success' : 'bg-secondary' }}">
+                {{ $isPaidDetail ? 'Sudah Dibayarkan' : 'Belum Terbayarkan' }}
+            </span>
+            @if($verifikasi?->verified_at)
+                <div class="small">Diverifikasi oleh {{ $verifikasi->verifier->name ?? 'Kepala Pusat' }} pada {{ $verifikasi->verified_at->format('d/m/Y H:i') }}</div>
+            @endif
+            @if($verifikasi?->catatan)
+                <div class="small fst-italic">Catatan: {{ $verifikasi->catatan }}</div>
+            @endif
+        </div>
+        @if(($verifStatus === 'Menunggu') && (auth()->user()?->isKepalaPusat() || auth()->user()?->isAdministrator()))
+            <div class="d-flex gap-2">
+                <form id="detail-verif-ok" action="{{ route('rekapitulasi.verifikasi', $rekap['widyaiswara']->id) }}" method="POST" class="d-inline">
+                    @csrf
+                    <input type="hidden" name="bulan" value="{{ $bulan }}">
+                    <input type="hidden" name="tahun" value="{{ $tahun }}">
+                    <input type="hidden" name="status" value="Disetujui">
+                    <button type="button" class="btn btn-sm btn-success px-3"
+                            onclick="SirAlert.confirm({ title: 'Konfirmasi Verifikasi', text: 'Setujui hasil JP Widyaiswara ini?', confirmButtonText: 'Ya, Setujui', isDanger: false, onConfirm: () => document.getElementById('detail-verif-ok').submit() })">
+                        <i class="bi bi-check-circle me-1"></i> Setujui JP
+                    </button>
+                </form>
+                <form id="detail-verif-no" action="{{ route('rekapitulasi.verifikasi', $rekap['widyaiswara']->id) }}" method="POST" class="d-inline">
+                    @csrf
+                    <input type="hidden" name="bulan" value="{{ $bulan }}">
+                    <input type="hidden" name="tahun" value="{{ $tahun }}">
+                    <input type="hidden" name="status" value="Ditolak">
+                    <button type="button" class="btn btn-sm btn-danger px-3"
+                            onclick="SirAlert.confirm({ title: 'Tolak Verifikasi JP', text: 'Tolak hasil JP Widyaiswara ini?', confirmButtonText: 'Ya, Tolak', isDanger: true, onConfirm: () => document.getElementById('detail-verif-no').submit() })">
+                        <i class="bi bi-x-circle me-1"></i> Tolak JP
+                    </button>
+                </form>
+            </div>
+        @endif
+    </div>
+
     <!-- INFORMASI PENGAJAR -->
     <div class="row g-2 mb-4 p-3 bg-light rounded border">
         <div class="col-md-6">
@@ -131,6 +177,9 @@
                         <th style="width: 90px;" class="text-center">JP Akumulasi</th>
                         <th style="width: 95px;" class="text-center">JP Dibayarkan</th>
                         <th>Keterangan</th>
+                        @if(auth()->user()?->isKeuangan() || auth()->user()?->isAdministrator())
+                            <th style="width: 70px;" class="text-center no-print">Aksi</th>
+                        @endif
                     </tr>
                 </thead>
                 <tbody>
@@ -144,6 +193,20 @@
                             <td class="text-center text-muted">{{ $tm['jp_akumulasi'] }}</td>
                             <td class="text-center text-dark">{{ $tm['jp_dibayarkan'] }}</td>
                             <td>{{ $tm['keterangan'] }}</td>
+                            @if(auth()->user()?->isKeuangan() || auth()->user()?->isAdministrator())
+                                <td class="text-center no-print">
+                                    <button type="button"
+                                            class="btn btn-sm btn-outline-warning py-0 px-2 btn-edit-jp"
+                                            title="Edit JP"
+                                            data-jenis="tm"
+                                            data-url="{{ route('rekapitulasi.update_jp_tatap_muka', $tm['id']) }}"
+                                            data-jp="{{ $tm['jp'] }}"
+                                            data-dibayarkan="{{ $tm['jp_dibayarkan'] }}"
+                                            data-keterangan="{{ $tm['keterangan'] }}">
+                                        <i class="bi bi-pencil-square"></i>
+                                    </button>
+                                </td>
+                            @endif
                         </tr>
                     @empty
                         <tr>
@@ -184,6 +247,9 @@
                         <th style="width: 90px;" class="text-center">JP Akumulasi</th>
                         <th style="width: 95px;" class="text-center">JP Dibayarkan</th>
                         <th>Keterangan / Info Pembayaran</th>
+                        @if(auth()->user()?->isKeuangan() || auth()->user()?->isAdministrator())
+                            <th style="width: 70px;" class="text-center no-print">Aksi</th>
+                        @endif
                     </tr>
                 </thead>
                 <tbody>
@@ -200,6 +266,20 @@
                                 {{ $kv['informasi_pembayaran'] }}
                                 @if($kv['nomor_sk'] && $kv['nomor_sk'] !== '-') &bull; SK: {{ $kv['nomor_sk'] }} @endif
                             </td>
+                            @if(auth()->user()?->isKeuangan() || auth()->user()?->isAdministrator())
+                                <td class="text-center no-print">
+                                    <button type="button"
+                                            class="btn btn-sm btn-outline-warning py-0 px-2 btn-edit-jp"
+                                            title="Edit JP"
+                                            data-jenis="kv"
+                                            data-url="{{ route('rekapitulasi.update_jp_konversi', $kv['id']) }}"
+                                            data-jp="{{ $kv['jp'] }}"
+                                            data-dibayarkan="{{ $kv['jp_dibayarkan'] }}"
+                                            data-keterangan="{{ $kv['keterangan'] }}">
+                                        <i class="bi bi-pencil-square"></i>
+                                    </button>
+                                </td>
+                            @endif
                         </tr>
                     @empty
                         <tr>
@@ -294,4 +374,41 @@
         </div>
     </div>
 </div>
+
+<!-- Modal Edit JP (Khusus Keuangan & Administrator) -->
+<div class="modal fade" id="modalEditJp" tabindex="-1" aria-labelledby="modalEditJpLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <form id="formEditJp" method="POST">
+                @csrf
+                <div class="modal-header text-white" style="background-color: #0B1727;">
+                    <h5 class="modal-title fw-semibold fs-6" id="modalEditJpLabel">Edit JP</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Tutup"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Jumlah JP <span class="text-danger">*</span></label>
+                        <input type="number" step="0.5" min="0" id="editJpValue" name="jp_aktual" class="form-control" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">JP Dibayarkan <span class="text-danger">*</span></label>
+                        <input type="number" step="0.5" min="0" id="editJpDibayarkan" name="jp_dibayarkan" class="form-control" required>
+                    </div>
+                    <div class="mb-0">
+                        <label class="form-label small fw-semibold">Keterangan</label>
+                        <input type="text" id="editJpKeterangan" name="keterangan" class="form-control">
+                    </div>
+                </div>
+                <div class="modal-footer bg-light py-2">
+                    <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Batal</button>
+                    <button type="submit" class="btn btn-sm btn-primary">Simpan Perubahan JP</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
 @endsection
+
+@push('scripts')
+<script src="{{ asset('assets/js/pages/rekapitulasi-detail.js') }}?v={{ time() }}"></script>
+@endpush

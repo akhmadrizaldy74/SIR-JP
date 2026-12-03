@@ -84,6 +84,22 @@ class User extends Authenticatable
         return strcasecmp($this->getActiveRole(), 'Pengajar') === 0;
     }
 
+    public function isKepalaPusat(): bool
+    {
+        if ($this->isGuest()) {
+            return false;
+        }
+        return strcasecmp($this->getActiveRole(), 'Kepala Pusat') === 0 || $this->role === 'kepala_pusat';
+    }
+
+    public function isKeuangan(): bool
+    {
+        if ($this->isGuest()) {
+            return false;
+        }
+        return strcasecmp($this->getActiveRole(), 'Keuangan') === 0 || $this->role === 'keuangan';
+    }
+
     public function isGuest(): bool
     {
         if (strcasecmp($this->role, 'guest') === 0) {
@@ -147,6 +163,14 @@ class User extends Authenticatable
 
         if ($this->role === 'widyaiswara' || $this->role === 'pengajar') {
             return ['Pengajar'];
+        }
+
+        if ($this->role === 'kepala_pusat') {
+            return ['Kepala Pusat'];
+        }
+
+        if ($this->role === 'keuangan') {
+            return ['Keuangan'];
         }
 
         if ($this->role === 'admin') {

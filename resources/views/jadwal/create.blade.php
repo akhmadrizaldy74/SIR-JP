@@ -69,7 +69,7 @@
                                         id="mata_pelatihan_id" name="mata_pelatihan_id" required>
                                     <option value="">-- Pilih Mata Pelatihan --</option>
                                     @foreach($mataPelatihans as $mp)
-                                        <option value="{{ $mp->id }}" data-pelatihan="{{ $mp->angkatan->pelatihan_id }}" data-angkatan="{{ $mp->angkatan_id }}"
+                                        <option value="{{ $mp->id }}" data-pelatihan="{{ $mp->angkatan?->pelatihan_id ?? $mp->pelatihan_id }}" data-angkatan="{{ $mp->angkatan_id ?? '' }}"
                                             {{ (old('mata_pelatihan_id') ?? $selectedMataPelatihanId) == $mp->id ? 'selected' : '' }}>
                                             {{ $mp->nama_mata_pelatihan }} ({{ $mp->rencana_jp }} JP)
                                         </option>

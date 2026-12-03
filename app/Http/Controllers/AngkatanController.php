@@ -15,6 +15,7 @@ class AngkatanController extends Controller
         $search = $request->get('search');
         $pelatihanId = $request->get('pelatihan_id');
         $status = $request->get('status');
+        $perPage = (int) $request->get('per_page', 10);
 
         $query = Angkatan::with(['pelatihan'])->withCount('mataPelatihans');
 
@@ -36,11 +37,11 @@ class AngkatanController extends Controller
             $query->where('status', $status);
         }
 
-        $angkatans = $query->orderBy('created_at', 'desc')->paginate(10)->withQueryString();
+        $angkatans = $query->orderBy('created_at', 'desc')->paginate($perPage)->withQueryString();
         $pelatihans = Pelatihan::orderBy('nama_pelatihan', 'asc')->get();
         $statusOptions = ['Direncanakan', 'Berjalan', 'Selesai', 'Dibatalkan'];
 
-        return view('angkatan.index', compact('angkatans', 'pelatihans', 'search', 'pelatihanId', 'status', 'statusOptions'));
+        return view('angkatan.index', compact('angkatans', 'pelatihans', 'search', 'pelatihanId', 'status', 'statusOptions', 'perPage'));
     }
 
     public function create(Request $request)
@@ -55,20 +56,31 @@ class AngkatanController extends Controller
         $validated = $request->validate([
             'pelatihan_id' => ['required', 'exists:pelatihans,id'],
             'nomor_angkatan' => ['required', 'string', 'max:100'],
-            'tanggal_mulai' => ['required', 'date'],
-            'tanggal_selesai' => ['required', 'date', 'after_or_equal:tanggal_mulai'],
-            'jumlah_peserta' => ['required', 'integer', 'min:1'],
+            'tanggal_mulai' => ['nullable', 'date'],
+            'tanggal_selesai' => ['nullable', 'date', 'after_or_equal:tanggal_mulai'],
+            'jumlah_peserta' => ['nullable', 'integer', 'min:1'],
             'lokasi' => ['nullable', 'string', 'max:255'],
-            'status' => ['required', Rule::in(['Direncanakan', 'Berjalan', 'Selesai', 'Dibatalkan'])],
+            'status' => ['nullable', Rule::in(['Direncanakan', 'Berjalan', 'Selesai', 'Dibatalkan'])],
             'keterangan' => ['nullable', 'string'],
         ], [
             'pelatihan_id.required' => 'Program pelatihan wajib dipilih.',
-            'nomor_angkatan.required' => 'Nomor / Nama angkatan wajib diisi.',
+            'nomor_angkatan.required' => 'Nama angkatan wajib diisi.',
             'tanggal_selesai.after_or_equal' => 'Tanggal selesai harus sama atau setelah tanggal mulai.',
-            'jumlah_peserta.required' => 'Jumlah peserta wajib diisi.',
         ]);
 
-        $angkatan = Angkatan::create($validated);
+        $tglMulai = $validated['tanggal_mulai'] ?? now()->toDateString();
+        $tglSelesai = $validated['tanggal_selesai'] ?? $tglMulai;
+
+        $angkatan = Angkatan::create([
+            'pelatihan_id' => $validated['pelatihan_id'],
+            'nomor_angkatan' => $validated['nomor_angkatan'],
+            'tanggal_mulai' => $tglMulai,
+            'tanggal_selesai' => $tglSelesai,
+            'jumlah_peserta' => $validated['jumlah_peserta'] ?? 30,
+            'lokasi' => $validated['lokasi'] ?? null,
+            'status' => $validated['status'] ?? 'Berjalan',
+            'keterangan' => $validated['keterangan'] ?? null,
+        ]);
 
         LogAktivitas::catat('Angkatan', 'Tambah Data', 'Menambahkan ' . $angkatan->nomor_angkatan . ' untuk ' . $angkatan->pelatihan->nama_pelatihan);
 
@@ -93,19 +105,28 @@ class AngkatanController extends Controller
         $validated = $request->validate([
             'pelatihan_id' => ['required', 'exists:pelatihans,id'],
             'nomor_angkatan' => ['required', 'string', 'max:100'],
-            'tanggal_mulai' => ['required', 'date'],
-            'tanggal_selesai' => ['required', 'date', 'after_or_equal:tanggal_mulai'],
-            'jumlah_peserta' => ['required', 'integer', 'min:1'],
+            'tanggal_mulai' => ['nullable', 'date'],
+            'tanggal_selesai' => ['nullable', 'date', 'after_or_equal:tanggal_mulai'],
+            'jumlah_peserta' => ['nullable', 'integer', 'min:1'],
             'lokasi' => ['nullable', 'string', 'max:255'],
-            'status' => ['required', Rule::in(['Direncanakan', 'Berjalan', 'Selesai', 'Dibatalkan'])],
+            'status' => ['nullable', Rule::in(['Direncanakan', 'Berjalan', 'Selesai', 'Dibatalkan'])],
             'keterangan' => ['nullable', 'string'],
         ], [
             'pelatihan_id.required' => 'Program pelatihan wajib dipilih.',
-            'nomor_angkatan.required' => 'Nomor / Nama angkatan wajib diisi.',
+            'nomor_angkatan.required' => 'Nama angkatan wajib diisi.',
             'tanggal_selesai.after_or_equal' => 'Tanggal selesai harus sama atau setelah tanggal mulai.',
         ]);
 
-        $angkatan->update($validated);
+        $angkatan->update([
+            'pelatihan_id' => $validated['pelatihan_id'],
+            'nomor_angkatan' => $validated['nomor_angkatan'],
+            'tanggal_mulai' => $validated['tanggal_mulai'] ?? $angkatan->tanggal_mulai,
+            'tanggal_selesai' => $validated['tanggal_selesai'] ?? $angkatan->tanggal_selesai,
+            'jumlah_peserta' => $validated['jumlah_peserta'] ?? $angkatan->jumlah_peserta,
+            'lokasi' => array_key_exists('lokasi', $validated) ? $validated['lokasi'] : $angkatan->lokasi,
+            'status' => $validated['status'] ?? $angkatan->status,
+            'keterangan' => array_key_exists('keterangan', $validated) ? $validated['keterangan'] : $angkatan->keterangan,
+        ]);
 
         LogAktivitas::catat('Angkatan', 'Ubah Data', 'Memperbarui data Angkatan: ' . $angkatan->nomor_angkatan);
 

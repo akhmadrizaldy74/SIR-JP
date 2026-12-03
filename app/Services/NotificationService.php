@@ -9,6 +9,8 @@ use App\Models\AttendanceSession;
 use App\Models\PengumpulanTugas;
 use App\Models\Tugas;
 use App\Models\Jadwal;
+use App\Models\RekapVerifikasi;
+use App\Models\KonversiJp;
 use Carbon\Carbon;
 
 class NotificationService
@@ -47,8 +49,80 @@ class NotificationService
             return $this->getPengajarNotifications($user);
         }
 
+        // 3b. Role: KEUANGAN (Notifikasi hasil verifikasi JP oleh Kepala Pusat)
+        if ($user->isKeuangan() || $activeRole === 'keuangan') {
+            return $this->getKeuanganNotifications($user);
+        }
+
         // 4. Role: ADMINISTRATOR / PENYELENGGARA
         return $this->getAdminNotifications($user);
+    }
+
+    /**
+     * Notifikasi untuk Role Keuangan: hasil verifikasi JP oleh Kepala Pusat.
+     */
+    protected function getKeuanganNotifications(User $user): array
+    {
+        $notifications = [];
+
+        $verifikasis = RekapVerifikasi::with(['widyaiswara', 'verifier'])
+            ->whereIn('status', ['Disetujui', 'Ditolak'])
+            ->orderByDesc('verified_at')
+            ->take(15)
+            ->get();
+
+        foreach ($verifikasis as $v) {
+            $isApproved = $v->status === 'Disetujui';
+            $wiNama = $v->widyaiswara?->nama_gelar ?? 'Widyaiswara';
+            $kapusNama = $v->verifier?->name ?? 'Kepala Pusat';
+            $ts = $v->verified_at ?? $v->updated_at ?? now();
+
+            $notifications[] = [
+                'id' => 'verif_rekap_' . $v->id . '_' . $v->status,
+                'title' => "JP {$v->status} oleh Kepala Pusat",
+                'message' => "{$wiNama} (Periode {$v->bulan}/{$v->tahun}) telah {$v->status} oleh {$kapusNama}.",
+                'badge' => $v->status,
+                'icon' => $isApproved ? 'bi-patch-check-fill' : 'bi-x-circle-fill',
+                'bg_color' => $isApproved ? '#DCFCE7' : '#FEE2E2',
+                'text_color' => $isApproved ? '#15803D' : '#B91C1C',
+                'url' => route('rekapitulasi.detail', ['id' => $v->widyaiswara_id, 'bulan' => $v->bulan, 'tahun' => $v->tahun]),
+                'created_at' => $ts->timestamp,
+                'time_formatted' => $ts->diffForHumans(),
+            ];
+        }
+
+        $konversis = KonversiJp::with('widyaiswara')
+            ->whereIn('status_validasi', ['Disetujui', 'Ditolak'])
+            ->orderByDesc('updated_at')
+            ->take(10)
+            ->get();
+
+        foreach ($konversis as $kv) {
+            $isApproved = $kv->status_validasi === 'Disetujui';
+            $wiNama = $kv->widyaiswara?->nama_gelar ?? 'Widyaiswara';
+            $ts = $kv->updated_at ?? now();
+
+            $notifications[] = [
+                'id' => 'verif_konversi_' . $kv->id . '_' . $kv->status_validasi,
+                'title' => "Konversi JP {$kv->status_validasi}",
+                'message' => "{$kv->nama_kegiatan} ({$wiNama}, {$kv->jumlah_jp} JP) {$kv->status_validasi}.",
+                'badge' => $kv->status_validasi,
+                'icon' => $isApproved ? 'bi-check-circle-fill' : 'bi-x-octagon-fill',
+                'bg_color' => $isApproved ? '#DBEAFE' : '#FEE2E2',
+                'text_color' => $isApproved ? '#1D4ED8' : '#B91C1C',
+                'url' => route('rekapitulasi.detail', [
+                    'id' => $kv->widyaiswara_id,
+                    'bulan' => $kv->tanggal_kegiatan ? Carbon::parse($kv->tanggal_kegiatan)->month : now()->month,
+                    'tahun' => $kv->tanggal_kegiatan ? Carbon::parse($kv->tanggal_kegiatan)->year : now()->year,
+                ]),
+                'created_at' => $ts->timestamp,
+                'time_formatted' => $ts->diffForHumans(),
+            ];
+        }
+
+        usort($notifications, fn ($a, $b) => ($b['created_at'] ?? 0) <=> ($a['created_at'] ?? 0));
+
+        return array_slice($notifications, 0, 15);
     }
 
     /**
@@ -59,14 +133,22 @@ class NotificationService
         $notifications = $this->getNotificationsForUser($user);
         $readIds = session('read_notifications', []);
         $readAt = session('notifications_read_at');
+        $readTs = $readAt instanceof Carbon
+            ? $readAt->timestamp
+            : (is_numeric($readAt) ? (int) $readAt : ($readAt ? strtotime((string) $readAt) : null));
 
         $unread = 0;
         foreach ($notifications as $notif) {
             if (in_array($notif['id'], $readIds)) {
                 continue;
             }
-            if ($readAt && isset($notif['created_at']) && $notif['created_at'] <= $readAt) {
-                continue;
+            if ($readTs && isset($notif['created_at'])) {
+                $notifTs = $notif['created_at'] instanceof Carbon
+                    ? $notif['created_at']->timestamp
+                    : (is_numeric($notif['created_at']) ? (int) $notif['created_at'] : strtotime((string) $notif['created_at']));
+                if ($notifTs <= $readTs) {
+                    continue;
+                }
             }
             $unread++;
         }
@@ -135,33 +217,6 @@ class NotificationService
             }
         } catch (\Throwable $e) {
             // Fail-safe jika tabel hybrid attendance belum terisi
-        }
-
-        // C. Tugas Baru Dikumpulkan oleh Peserta
-        try {
-            $tugasSubmissions = PengumpulanTugas::with(['peserta', 'tugas'])
-                ->latest()
-                ->take(3)
-                ->get();
-
-            foreach ($tugasSubmissions as $sub) {
-                $namaPeserta = $sub->peserta->nama ?? 'Peserta';
-                $judulTugas = $sub->tugas->judul ?? 'Tugas Mandiri';
-                $notifications[] = [
-                    'id' => 'sub_tugas_' . $sub->id,
-                    'title' => 'Tugas Dikumpulkan',
-                    'message' => "{$namaPeserta} telah mengunggah berkas untuk: \"{$judulTugas}\"",
-                    'url' => route('pelatihan.index'),
-                    'time_formatted' => $this->formatDiffForHumans($sub->waktu_upload ?? $sub->created_at),
-                    'created_at' => $sub->waktu_upload ?? $sub->created_at,
-                    'icon' => 'bi-file-earmark-arrow-up-fill',
-                    'bg_color' => '#E0F2FE',
-                    'text_color' => '#0369A1',
-                    'badge' => 'Tugas',
-                ];
-            }
-        } catch (\Throwable $e) {
-            // Fail-safe
         }
 
         return $this->sortByLatest($notifications);

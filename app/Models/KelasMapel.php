@@ -23,21 +23,32 @@ class KelasMapel extends Model
         'tanggal_selesai',
         'jp',
         'ada_kelompok',
+        'penyelenggara_id',
+        'penyelenggara_nama',
+        'penyelenggara_list',
         'hari',
         'jam_mulai',
         'jam_selesai',
         'metode_pembelajaran',
+        'jadwal_mingguan',
     ];
 
     protected $casts = [
         'jp' => 'float',
         'tanggal_mulai' => 'date',
         'tanggal_selesai' => 'date',
+        'jadwal_mingguan' => 'array',
+        'penyelenggara_list' => 'array',
     ];
 
     public function pelatihan()
     {
         return $this->belongsTo(Pelatihan::class, 'pelatihan_id');
+    }
+
+    public function penyelenggara()
+    {
+        return $this->belongsTo(Penyelenggara::class, 'penyelenggara_id');
     }
 
     public function angkatan()

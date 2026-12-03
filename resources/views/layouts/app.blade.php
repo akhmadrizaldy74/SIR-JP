@@ -15,8 +15,8 @@
     <link rel="stylesheet" href="{{ asset('assets/css/bootstrap.min.css') }}">
     <!-- Bootstrap Icons -->
     <link rel="stylesheet" href="{{ asset('assets/css/bootstrap-icons.min.css') }}">
-    <!-- Custom Enterprise CSS (Cache Busted) -->
-    <link rel="stylesheet" href="{{ asset('assets/css/custom.css') }}?v={{ time() }}">
+    <!-- Custom Enterprise CSS (Cached by mtime) -->
+    <link rel="stylesheet" href="{{ asset('assets/css/custom.css') }}?v={{ filemtime(public_path('assets/css/custom.css')) }}">
 
     @stack('styles')
     @yield('styles')
@@ -86,6 +86,7 @@
     <script src="{{ asset('assets/js/sweetalert2.all.min.js') }}"></script>
     <!-- Custom Vanilla App JS (Cache Busted) -->
     <script src="{{ asset('assets/js/app.js') }}?v={{ time() }}"></script>
+    <script src="{{ asset('assets/js/modules/status-toggle.js') }}?v={{ time() }}"></script>
 
     @stack('scripts')
 </body>

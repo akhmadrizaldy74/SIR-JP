@@ -17,12 +17,17 @@ class KelasMapelPengajar extends Model
         'pengajar_id',
         'jp',
         'jadwal_keterangan',
+        'tanggal_mulai',
+        'tanggal_selesai',
+        'jam',
         'peran',
         'kelompok',
     ];
 
     protected $casts = [
         'jp' => 'float',
+        'tanggal_mulai' => 'date',
+        'tanggal_selesai' => 'date',
     ];
 
     public function kelasMapel()

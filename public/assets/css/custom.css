@@ -828,3 +828,45 @@ div:where(.swal2-container) .swal2-cancel:hover {
   }
 }
 
+/* ========================================================
+   GLOBAL RESPONSIVE GUARD (ALL DEVICES)
+   ======================================================== */
+html, body {
+  overflow-x: hidden;
+  max-width: 100%;
+}
+
+.app-wrapper, .app-main, .page-container {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.table-responsive {
+  -webkit-overflow-scrolling: touch;
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+.table td:last-child,
+.table th:last-child {
+  white-space: nowrap;
+}
+
+@media (max-width: 767.98px) {
+  .card-custom-header {
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    gap: 0.75rem !important;
+  }
+
+  .nav-pills {
+    flex-wrap: wrap;
+    gap: 0.35rem;
+  }
+
+  .nav-pills .nav-link {
+    font-size: 0.82rem;
+    padding: 0.45rem 0.75rem;
+  }
+}
+

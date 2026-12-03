@@ -197,11 +197,53 @@ class JPRecapitulationService
         }
 
         $widyaiswaras = $query->orderBy('nama_lengkap', 'asc')->get();
+        $wiIds = $widyaiswaras->pluck('id')->all();
+
+        $tatapMukaAgg = RealisasiPengajar::query()
+            ->selectRaw('widyaiswara_id, COALESCE(SUM(jp_aktual), 0) as total_a, COALESCE(SUM(jp_dibayarkan), 0) as total_dibayarkan_a')
+            ->whereIn('widyaiswara_id', $wiIds)
+            ->whereHas('realisasiJadwal', function ($q) use ($bulan, $tahun) {
+                $q->where('status', 'Terlaksana')
+                  ->whereMonth('tanggal_realisasi', $bulan)
+                  ->whereYear('tanggal_realisasi', $tahun);
+            })
+            ->groupBy('widyaiswara_id')
+            ->get()
+            ->keyBy('widyaiswara_id');
+
+        $konversiAgg = KonversiJp::query()
+            ->selectRaw('widyaiswara_id, COALESCE(SUM(jumlah_jp), 0) as total_b, COALESCE(SUM(jp_dibayarkan), 0) as total_dibayarkan_b')
+            ->whereIn('widyaiswara_id', $wiIds)
+            ->whereMonth('tanggal_kegiatan', $bulan)
+            ->whereYear('tanggal_kegiatan', $tahun)
+            ->groupBy('widyaiswara_id')
+            ->get()
+            ->keyBy('widyaiswara_id');
 
         $results = collect();
 
         foreach ($widyaiswaras as $wi) {
-            $rekap = $this->hitungWidyaiswara($wi->id, $bulan, $tahun, $minimumJp);
+            $tm = $tatapMukaAgg->get($wi->id);
+            $kv = $konversiAgg->get($wi->id);
+
+            $totalA = (float) ($tm->total_a ?? 0);
+            $totalB = (float) ($kv->total_b ?? 0);
+            $totalAB = $totalA + $totalB;
+            $totalDibayarkan = (float) ($tm->total_dibayarkan_a ?? 0) + (float) ($kv->total_dibayarkan_b ?? 0);
+            $kekurangan = max(0, $minimumJp - $totalAB);
+            $kelebihan = max(0, $totalAB - $minimumJp);
+
+            if ($totalAB < $minimumJp) {
+                $statusPencapaian = 'Belum Memenuhi';
+                $badgeClass = 'danger';
+            } elseif ($totalAB == $minimumJp) {
+                $statusPencapaian = 'Memenuhi';
+                $badgeClass = 'success';
+            } else {
+                $statusPencapaian = 'Melebihi';
+                $badgeClass = 'primary';
+            }
+
             $results->push([
                 'id' => $wi->id,
                 'nik' => $wi->nik,
@@ -210,15 +252,15 @@ class JPRecapitulationService
                 'nama_gelar' => $wi->nama_gelar,
                 'jabatan' => $wi->jabatan,
                 'instansi' => $wi->instansi,
-                'total_a' => $rekap['total_a'],
-                'total_b' => $rekap['total_b'],
-                'total_ab' => $rekap['total_ab'],
-                'total_dibayarkan' => $rekap['total_dibayarkan'],
-                'minimum_jp' => $rekap['minimum_jp'],
-                'kekurangan_jp' => $rekap['kekurangan_jp'],
-                'kelebihan_jp' => $rekap['kelebihan_jp'],
-                'status_pencapaian' => $rekap['status_pencapaian'],
-                'badge_class' => $rekap['badge_class'],
+                'total_a' => self::cleanJp($totalA),
+                'total_b' => self::cleanJp($totalB),
+                'total_ab' => self::cleanJp($totalAB),
+                'total_dibayarkan' => self::cleanJp($totalDibayarkan),
+                'minimum_jp' => self::cleanJp($minimumJp),
+                'kekurangan_jp' => self::cleanJp($kekurangan),
+                'kelebihan_jp' => self::cleanJp($kelebihan),
+                'status_pencapaian' => $statusPencapaian,
+                'badge_class' => $badgeClass,
             ]);
         }
 
@@ -359,11 +401,24 @@ class JPRecapitulationService
         }
 
         $narasumbers = $query->orderBy('nama_lengkap', 'asc')->get();
+        $nsIds = $narasumbers->pluck('id')->all();
+
+        $nsAgg = RealisasiPengajar::query()
+            ->selectRaw('narasumber_id, COALESCE(SUM(jp_aktual), 0) as total_jp, COALESCE(SUM(jp_dibayarkan), 0) as total_dibayarkan, COUNT(*) as jumlah_kegiatan')
+            ->whereIn('narasumber_id', $nsIds)
+            ->whereHas('realisasiJadwal', function ($q) use ($bulan, $tahun) {
+                $q->where('status', 'Terlaksana')
+                  ->whereMonth('tanggal_realisasi', $bulan)
+                  ->whereYear('tanggal_realisasi', $tahun);
+            })
+            ->groupBy('narasumber_id')
+            ->get()
+            ->keyBy('narasumber_id');
 
         $results = collect();
 
         foreach ($narasumbers as $ns) {
-            $rekap = $this->hitungNarasumber($ns->id, $bulan, $tahun);
+            $agg = $nsAgg->get($ns->id);
             $results->push([
                 'id' => $ns->id,
                 'nik' => $ns->nik,
@@ -372,9 +427,9 @@ class JPRecapitulationService
                 'instansi' => $ns->instansi,
                 'nomor_telepon' => $ns->nomor_telepon,
                 'email' => $ns->email,
-                'total_jp' => $rekap['total_jp'],
-                'total_dibayarkan' => $rekap['total_dibayarkan'],
-                'jumlah_kegiatan' => $rekap['tatap_muka']->count(),
+                'total_jp' => self::cleanJp((float) ($agg->total_jp ?? 0)),
+                'total_dibayarkan' => self::cleanJp((float) ($agg->total_dibayarkan ?? 0)),
+                'jumlah_kegiatan' => (int) ($agg->jumlah_kegiatan ?? 0),
             ]);
         }
 

@@ -74,9 +74,18 @@
                             </div>
                         </td>
                         <td class="text-center">
-                            <span class="badge bg-{{ $ns->status == 'Aktif' ? 'success' : 'secondary' }} badge-custom">
-                                {{ $ns->status }}
-                            </span>
+                            @php $isActive = $ns->status === 'Aktif'; @endphp
+                            <div class="form-check form-switch d-inline-flex align-items-center gap-2 m-0 p-0">
+                                <input class="form-check-input ms-0 js-status-toggle" type="checkbox" role="switch"
+                                       style="cursor: pointer; width: 2.5rem; height: 1.25rem;"
+                                       data-toggle-url="{{ route('narasumber.toggle', $ns->id) }}"
+                                       data-label-selector=".status-label-ns-{{ $ns->id }}"
+                                       data-success-message="Status Narasumber berhasil diperbarui"
+                                       {{ $isActive ? 'checked' : '' }}>
+                                <label class="form-check-label small fw-semibold text-dark mb-0 status-label-ns-{{ $ns->id }}">
+                                    {{ $isActive ? 'Active' : 'Nonaktif' }}
+                                </label>
+                            </div>
                         </td>
                         <td class="text-center">
                             <div class="btn-group btn-group-sm" role="group">

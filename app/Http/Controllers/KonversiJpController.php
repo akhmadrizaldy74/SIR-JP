@@ -156,4 +156,21 @@ class KonversiJpController extends Controller
 
         return redirect()->route('konversi.index')->with('success', 'Data Konversi JP berhasil dihapus.');
     }
+
+    public function verifikasi(Request $request, KonversiJp $konversi)
+    {
+        $user = auth()->user();
+        if (!$user || (!$user->isKepalaPusat() && !$user->isAdministrator())) {
+            abort(403, 'Hanya Kepala Pusat atau Administrator yang dapat memverifikasi Konversi JP.');
+        }
+
+        $validated = $request->validate([
+            'status_validasi' => ['required', 'in:Disetujui,Ditolak,Menunggu'],
+        ]);
+
+        $konversi->update(['status_validasi' => $validated['status_validasi']]);
+        LogAktivitas::catat('Verifikasi JP', 'Verifikasi Konversi JP', "Status Konversi #{$konversi->id} ({$konversi->nama_kegiatan}): {$validated['status_validasi']}");
+
+        return back()->with('success', "Status Konversi JP berhasil diubah menjadi {$validated['status_validasi']}.");
+    }
 }

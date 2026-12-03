@@ -5,6 +5,7 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\WidyaiswaraController;
 use App\Http\Controllers\NarasumberController;
+use App\Http\Controllers\PenyelenggaraController;
 use App\Http\Controllers\PelatihanController;
 use App\Http\Controllers\AngkatanController;
 use App\Http\Controllers\MataPelatihanController;
@@ -33,6 +34,7 @@ use App\Http\Controllers\ParticipantAccessController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\MoocController;
 use App\Http\Controllers\JenisPelatihanController;
+use App\Http\Controllers\MetodePembelajaranController;
 use App\Http\Controllers\TahunKurikulumController;
 use App\Http\Controllers\GuestController;
 
@@ -84,26 +86,39 @@ Route::middleware('auth')->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::get('/guest', [GuestController::class, 'index'])->name('guest.dashboard');
 
-    // 2. Data Widyaiswara
-    Route::resource('widyaiswara', WidyaiswaraController::class);
+    // 2-9. Modul Master Data, Kurikulum, Kelas & Jadwal (Khusus Administrator / Penyelenggara)
+    Route::middleware(\App\Http\Middleware\EnsureAdminOnly::class)->group(function () {
+        // 2. Data Widyaiswara
+        Route::patch('widyaiswara/{widyaiswara}/toggle', [WidyaiswaraController::class, 'toggle'])->name('widyaiswara.toggle');
+        Route::resource('widyaiswara', WidyaiswaraController::class);
 
-    // 3. Data Narasumber (Tabel terpisah dari Widyaiswara)
-    Route::resource('narasumber', NarasumberController::class);
+        // 3. Data Narasumber (Tabel terpisah dari Widyaiswara)
+        Route::patch('narasumber/{narasumber}/toggle', [NarasumberController::class, 'toggle'])->name('narasumber.toggle');
+        Route::resource('narasumber', NarasumberController::class);
 
-    // 4. Data Pelatihan & Kurikulum KCLC
+        // 3b. Data Penyelenggara
+        Route::patch('penyelenggara/{penyelenggara}/toggle', [PenyelenggaraController::class, 'toggle'])->name('penyelenggara.toggle');
+        Route::resource('penyelenggara', PenyelenggaraController::class)->except(['create', 'edit', 'show']);
+    });
+
+    // 4. Data Pelatihan & Kurikulum KCLC (Master Data)
     Route::resource('jenis-pelatihan', JenisPelatihanController::class);
     Route::patch('jenis-pelatihan/{jenis_pelatihan}/toggle', [JenisPelatihanController::class, 'toggle'])->name('jenis-pelatihan.toggle');
     Route::resource('pelatihan', PelatihanController::class);
     Route::patch('pelatihan/{pelatihan}/toggle', [PelatihanController::class, 'toggle'])->name('pelatihan.toggle');
     Route::resource('tahun-kurikulum', TahunKurikulumController::class);
+    Route::resource('metode-pembelajaran', MetodePembelajaranController::class);
+    Route::patch('metode-pembelajaran/{metode_pembelajaran}/toggle', [MetodePembelajaranController::class, 'toggle'])->name('metode-pembelajaran.toggle');
 
     // 5. Data Angkatan
     Route::resource('angkatan', AngkatanController::class);
 
     // KCLC LMS Diklat Modules (Terintegrasi)
     Route::resource('ruangan', RuanganController::class);
+    Route::patch('ruangan/{ruangan}/toggle', [RuanganController::class, 'toggle'])->name('ruangan.toggle');
     Route::resource('kelas-mapel', KelasMapelController::class);
     Route::post('kelas-mapel/{kelas_mapel}/pengajar', [KelasMapelController::class, 'storePengajar'])->name('kelas-mapel.pengajar.store');
+    Route::post('kelas-mapel/{kelas_mapel}/penyelenggara', [KelasMapelController::class, 'updatePenyelenggara'])->name('kelas-mapel.penyelenggara.update');
     Route::delete('kelas-mapel/{kelas_mapel}/pengajar/{pengajar}', [KelasMapelController::class, 'destroyPengajar'])->name('kelas-mapel.pengajar.destroy');
     Route::post('kelas-mapel/{kelas_mapel}/sinkron-jadwal', [KelasMapelController::class, 'sinkronJadwal'])->name('kelas-mapel.sinkron_jadwal');
     Route::resource('peserta', PesertaController::class);
@@ -155,6 +170,8 @@ Route::middleware('auth')->group(function () {
     Route::post('participant-access-codes/modules', [ParticipantAccessController::class, 'updateModules'])->name('participant-access.modules');
 
     // 6. Mata Pelatihan
+    Route::get('mata-pelatihan/template', [MataPelatihanController::class, 'downloadTemplate'])->name('mata-pelatihan.template');
+    Route::post('mata-pelatihan/import', [MataPelatihanController::class, 'import'])->name('mata-pelatihan.import');
     Route::resource('mata-pelatihan', MataPelatihanController::class);
 
     // 7. Penugasan Pengajar
@@ -167,6 +184,7 @@ Route::middleware('auth')->group(function () {
     Route::resource('realisasi', RealisasiController::class);
 
     // 10. Konversi JP
+    Route::post('konversi/{konversi}/verifikasi', [KonversiJpController::class, 'verifikasi'])->name('konversi.verifikasi');
     Route::resource('konversi', KonversiJpController::class);
 
     // 11. Rekapitulasi JP
@@ -175,6 +193,10 @@ Route::middleware('auth')->group(function () {
         Route::get('/detail/{id}', [RekapitulasiController::class, 'detail'])->name('detail');
         Route::get('/detail-narasumber/{id}', [RekapitulasiController::class, 'detailNarasumber'])->name('detail_narasumber');
         Route::get('/tahunan', [RekapitulasiController::class, 'tahunan'])->name('tahunan');
+        Route::post('/verifikasi/{widyaiswara}', [RekapitulasiController::class, 'verifikasi'])->name('verifikasi');
+        Route::post('/pembayaran/{widyaiswara}', [RekapitulasiController::class, 'verifikasiPembayaran'])->name('pembayaran');
+        Route::post('/update-jp-tatap-muka/{id}', [RekapitulasiController::class, 'updateJpTatapMuka'])->name('update_jp_tatap_muka');
+        Route::post('/update-jp-konversi/{id}', [RekapitulasiController::class, 'updateJpKonversi'])->name('update_jp_konversi');
     });
 
     // 12. Laporan & Ekspor
@@ -210,7 +232,10 @@ Route::middleware('auth')->group(function () {
     });
 
     // 14. Manajemen Pengguna Sistem & Peran (Role)
-    Route::resource('users', UserController::class);
+    Route::middleware(\App\Http\Middleware\EnsureAdminOnly::class)->group(function () {
+        Route::patch('users/{user}/toggle', [UserController::class, 'toggle'])->name('users.toggle');
+        Route::resource('users', UserController::class);
+    });
 
     // 15. LMS MOOC (Modul Pengajar & Administrator)
     Route::prefix('mooc')->name('mooc.')->group(function () {

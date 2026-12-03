@@ -19,6 +19,33 @@
 @endsection
 
 @section('content')
+@if(auth()->user()?->isKeuangan())
+    @php
+        $verifiedCount = isset($verifikasis) ? $verifikasis->whereIn('status', ['Disetujui', 'Ditolak'])->count() : 0;
+    @endphp
+    @if($verifiedCount > 0)
+        <div class="alert alert-success border-0 shadow-sm rounded-3 d-flex align-items-center justify-content-between p-3 mb-4">
+            <div class="d-flex align-items-center gap-3">
+                <div class="rounded-circle bg-success text-white d-flex align-items-center justify-content-center" style="width: 38px; height: 38px;">
+                    <i class="bi bi-patch-check-fill fs-5"></i>
+                </div>
+                <div>
+                    <strong class="d-block">Notifikasi Keuangan: {{ $verifiedCount }} Data JP Sudah Diverifikasi Kepala Pusat</strong>
+                    <span class="small">Anda sekarang dapat membuka Detail untuk melihat hasil JP dan mengedit JP pada periode {{ $namaBulan }} {{ $tahun }}.</span>
+                </div>
+            </div>
+        </div>
+    @else
+        <div class="alert alert-warning border-0 shadow-sm rounded-3 d-flex align-items-center gap-3 p-3 mb-4">
+            <i class="bi bi-hourglass-split fs-4 text-warning"></i>
+            <div>
+                <strong class="d-block">Menunggu Verifikasi Kepala Pusat</strong>
+                <span class="small">Detail hasil JP dan fitur Edit JP baru dapat dibuka setelah Kepala Pusat melakukan verifikasi pada periode {{ $namaBulan }} {{ $tahun }}.</span>
+            </div>
+        </div>
+    @endif
+@endif
+
 <!-- Filter Box -->
 <div class="card-custom mb-4">
     <div class="p-3">
@@ -98,7 +125,9 @@
                             <th rowspan="2" class="text-center">Batas Min</th>
                             <th rowspan="2" class="text-center">Kekurangan</th>
                             <th rowspan="2" class="text-center">Status Pencapaian</th>
-                            <th rowspan="2" style="width: 110px;">Aksi</th>
+                            <th rowspan="2" class="text-center">Verifikasi Kapus</th>
+                            <th rowspan="2" class="text-center">Status Pembayaran</th>
+                            <th rowspan="2" style="min-width: 210px; white-space: nowrap;">Aksi</th>
                         </tr>
                         <tr>
                             <th class="text-center bg-light" style="width: 95px;">Tatap Muka (A)</th>
@@ -128,14 +157,82 @@
                                     </span>
                                 </td>
                                 <td class="text-center">
-                                    <a href="{{ route('rekapitulasi.detail', ['id' => $r['id'], 'bulan' => $bulan, 'tahun' => $tahun]) }}" class="btn btn-sm btn-outline-primary" title="Lihat Rekap Individual Format Excel">
-                                        <i class="bi bi-file-earmark-spreadsheet me-1"></i> Detail
-                                    </a>
+                                    @php
+                                        $verif = $verifikasis[$r['id']] ?? null;
+                                        $verifStatus = $verif?->status ?? 'Menunggu';
+                                        $verifBadge = $verifStatus === 'Disetujui' ? 'bg-success' : ($verifStatus === 'Ditolak' ? 'bg-danger' : 'bg-warning text-dark');
+                                        $payStatus = $verif?->status_pembayaran ?? 'Belum Terbayarkan';
+                                        $isPaid = $payStatus === 'Sudah Dibayarkan';
+                                        $buktiUrl = $verif?->bukti_pembayaran ? asset('storage/' . $verif->bukti_pembayaran) : null;
+                                    @endphp
+                                    <span class="badge {{ $verifBadge }} badge-custom">{{ $verifStatus }}</span>
+                                </td>
+                                <td class="text-center">
+                                    <div class="d-flex flex-column align-items-center gap-1">
+                                        <span class="badge {{ $isPaid ? 'bg-success' : 'bg-secondary' }} badge-custom">
+                                            {{ $isPaid ? 'Sudah Dibayarkan' : 'Belum Terbayarkan' }}
+                                        </span>
+                                        @if(auth()->user()?->isKeuangan())
+                                            <div class="d-inline-flex gap-1">
+                                                <button type="button"
+                                                    class="btn btn-xs {{ $isPaid ? 'btn-success' : 'btn-outline-success' }} px-2 py-0"
+                                                    style="font-size: 0.72rem;"
+                                                    onclick="openBayarModal({{ $r['id'] }}, '{{ addslashes($r['nama']) }}', '{{ $buktiUrl }}')">
+                                                    Iya
+                                                </button>
+                                                <button type="button"
+                                                    class="btn btn-xs {{ !$isPaid ? 'btn-danger' : 'btn-outline-danger' }} px-2 py-0"
+                                                    style="font-size: 0.72rem;"
+                                                    onclick="setBelumTerbayarkan({{ $r['id'] }}, '{{ addslashes($r['nama']) }}')">
+                                                    Tidak
+                                                </button>
+                                            </div>
+                                        @endif
+                                    </div>
+                                </td>
+                                <td class="text-center" style="white-space: nowrap;">
+                                    <div class="d-inline-flex justify-content-center align-items-center gap-1 flex-nowrap">
+                                        @if(auth()->user()?->isKeuangan() && $verifStatus === 'Menunggu')
+                                            <span class="badge bg-light text-muted border py-1 px-2">
+                                                <i class="bi bi-lock-fill me-1"></i>Belum Diverif Kapus
+                                            </span>
+                                        @else
+                                            <a href="{{ route('rekapitulasi.detail', ['id' => $r['id'], 'bulan' => $bulan, 'tahun' => $tahun]) }}" class="btn btn-sm btn-outline-primary" title="{{ auth()->user()?->isKeuangan() ? 'Lihat & Edit JP' : 'Lihat Rekap Individual' }}">
+                                                <i class="bi {{ auth()->user()?->isKeuangan() ? 'bi-pencil-square' : 'bi-file-earmark-spreadsheet' }}"></i>
+                                                {{ auth()->user()?->isKeuangan() ? 'Edit JP' : 'Detail' }}
+                                            </a>
+                                            <a href="{{ route('laporan.export.excel_individu', ['id' => $r['id'], 'bulan' => $bulan, 'tahun' => $tahun]) }}" class="btn btn-sm btn-outline-success" title="Unduh Excel Format Rekap JP">
+                                                <i class="bi bi-file-earmark-excel"></i> Excel
+                                            </a>
+                                        @endif
+                                        @if(($verifStatus === 'Menunggu') && (auth()->user()?->isKepalaPusat() || auth()->user()?->isAdministrator()))
+                                            <form id="verif-ok-{{ $r['id'] }}" action="{{ route('rekapitulasi.verifikasi', $r['id']) }}" method="POST" class="d-inline">
+                                                @csrf
+                                                <input type="hidden" name="bulan" value="{{ $bulan }}">
+                                                <input type="hidden" name="tahun" value="{{ $tahun }}">
+                                                <input type="hidden" name="status" value="Disetujui">
+                                                <button type="button" class="btn btn-sm btn-success" title="Setujui JP"
+                                                        onclick="SirAlert.confirm({ title: 'Konfirmasi Verifikasi', text: 'Setujui hasil JP {{ addslashes($r['nama_gelar']) }}?', confirmButtonText: 'Ya, Setujui', isDanger: false, onConfirm: () => document.getElementById('verif-ok-{{ $r['id'] }}').submit() })">
+                                                    <i class="bi bi-check-lg"></i>
+                                                </button>
+                                            </form>
+                                            <form id="verif-no-{{ $r['id'] }}" action="{{ route('rekapitulasi.verifikasi', $r['id']) }}" method="POST" class="d-inline">
+                                                @csrf
+                                                <input type="hidden" name="bulan" value="{{ $bulan }}">
+                                                <input type="hidden" name="tahun" value="{{ $tahun }}">
+                                                <input type="hidden" name="status" value="Ditolak">
+                                                <button type="button" class="btn btn-sm btn-danger" title="Tolak JP"
+                                                        onclick="SirAlert.confirm({ title: 'Tolak Verifikasi JP', text: 'Tolak hasil JP {{ addslashes($r['nama_gelar']) }}?', confirmButtonText: 'Ya, Tolak', isDanger: true, onConfirm: () => document.getElementById('verif-no-{{ $r['id'] }}').submit() })">
+                                                    <i class="bi bi-x-lg"></i>
+                                                </button>
+                                            </form>
+                                        @endif
+                                    </div>
                                 </td>
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="10" class="text-center py-4 text-muted">
+                                <td colspan="12" class="text-center py-4 text-muted">
                                     <i class="bi bi-inbox fs-3 d-block mb-2"></i>
                                     Tidak ada data Widyaiswara yang sesuai dengan filter.
                                 </td>
@@ -201,4 +298,44 @@
         </div>
     </div>
 </div>
+
+<!-- Modal Upload Bukti Pembayaran (Keuangan: Pilih Iya) -->
+<div class="modal fade" id="modalUploadBuktiPembayaran" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <form id="formUploadBuktiPembayaran" method="POST" enctype="multipart/form-data">
+                @csrf
+                <input type="hidden" name="bulan" value="{{ $bulan }}">
+                <input type="hidden" name="tahun" value="{{ $tahun }}">
+                <input type="hidden" name="status_pembayaran" value="Sudah Dibayarkan">
+                <div class="modal-header text-white" style="background-color: #0B1727;">
+                    <h5 class="modal-title fw-semibold fs-6">
+                        <i class="bi bi-file-earmark-arrow-up me-1"></i> Upload Bukti Pembayaran
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Tutup"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <p class="small text-muted mb-3">
+                        Unggah bukti pembayaran (PDF atau Foto) untuk <strong class="text-dark" id="buktiPembayaranWiName">Widyaiswara</strong>.
+                    </p>
+                    <div class="mb-0">
+                        <label class="form-label small fw-semibold">File Bukti (PDF / Foto) <span class="text-danger">*</span></label>
+                        <input type="file" name="bukti_pembayaran" id="inputBuktiPembayaran" class="form-control" accept=".pdf,.jpg,.jpeg,.png" required>
+                        <div class="form-text">Maksimal 5 MB (PDF, JPG, JPEG, PNG).</div>
+                    </div>
+                </div>
+                <div class="modal-footer bg-light py-2">
+                    <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Batal</button>
+                    <button type="submit" class="btn btn-sm btn-success">
+                        <i class="bi bi-check-circle me-1"></i> Simpan
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
 @endsection
+
+@push('scripts')
+<script src="{{ asset('assets/js/pages/rekapitulasi-pembayaran.js') }}?v={{ time() }}"></script>
+@endpush

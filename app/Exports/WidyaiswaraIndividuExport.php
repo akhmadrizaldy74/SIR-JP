@@ -47,17 +47,15 @@ class WidyaiswaraIndividuExport implements WithEvents, WithTitle
                 // Gridlines visible
                 $sheet->setShowGridLines(true);
 
-                // Column Widths matching original JP WI Excel, with room for wrapped text
+                // Column Widths matching the official Rekapitulasi JP Wajib Excel template
                 $sheet->getColumnDimension('A')->setWidth(17.7);
-                $sheet->getColumnDimension('B')->setWidth(26.0);
-                $sheet->getColumnDimension('C')->setWidth(36.0);
+                $sheet->getColumnDimension('B')->setWidth(28.0);
+                $sheet->getColumnDimension('C')->setWidth(42.0);
                 $sheet->getColumnDimension('D')->setWidth(8.0);
-                $sheet->getColumnDimension('E')->setWidth(14.0); // Ample width: prevents "AKUMU\nLASI" clipping
+                $sheet->getColumnDimension('E')->setWidth(15.0);
                 $sheet->getColumnDimension('F')->setWidth(16.0);
-                // Column G is collapsed / hidden in the original template
-                $sheet->getColumnDimension('G')->setWidth(0.5);
-                $sheet->getColumnDimension('G')->setVisible(false);
-                $sheet->getColumnDimension('H')->setWidth(34.0); // Ample width for full notes
+                $sheet->getColumnDimension('G')->setWidth(34.0);
+                $sheet->getColumnDimension('H')->setWidth(22.0);
 
                 // Set default font to Calibri 11
                 $sheet->getParent()->getDefaultStyle()->getFont()->setName('Calibri')->setSize(11);
@@ -100,10 +98,10 @@ class WidyaiswaraIndividuExport implements WithEvents, WithTitle
                     'B' => 'NAMA PELATIHAN',
                     'C' => 'MATA PELATIHAN',
                     'D' => 'JP',
-                    'E' => "JP\nAKUMULASI", // Explicit 2-line break
+                    'E' => 'JP AKUMULASI',
                     'F' => 'JP DIBAYARKAN',
                     'G' => 'KETERANGAN',
-                    'H' => 'KETERANGAN',
+                    'H' => 'PANITIA HOST',
                 ];
                 foreach ($headers as $col => $title) {
                     $sheet->setCellValue($col . '7', $title);
@@ -138,13 +136,12 @@ class WidyaiswaraIndividuExport implements WithEvents, WithTitle
                 $currentRow = 9;
                 $tatapMukaStartRow = $currentRow;
                 $tatapMukaItems = $this->rekap['tatap_muka'] ?? [];
+                $minJp = (int) ($this->rekap['minimum_jp'] ?? 32);
 
                 if (!empty($tatapMukaItems)) {
-                    $currentPelatihan = null;
-                    $pelatihanStartRow = null;
-
                     foreach ($tatapMukaItems as $tm) {
                         $ket = ($tm['keterangan'] && $tm['keterangan'] !== '-') ? $tm['keterangan'] : '';
+                        $panitiaHost = ($tm['panitia_host'] ?? '') !== '-' ? ($tm['panitia_host'] ?? '') : '';
 
                         // Dynamically compute row height so wrapped notes are never cut off!
                         $maxLen = max(
@@ -178,44 +175,34 @@ class WidyaiswaraIndividuExport implements WithEvents, WithTitle
                         }
                         $sheet->getStyle("D$currentRow")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER)->setVertical(Alignment::VERTICAL_CENTER);
 
-                        // Col E: JP Akumulasi (Explicit numeric)
-                        if (($tm['jp_akumulasi'] ?? 0) > 0) {
-                            $sheet->setCellValueExplicit("E$currentRow", (float) $tm['jp_akumulasi'], DataType::TYPE_NUMERIC);
+                        // Col E: JP Akumulasi (Excel running sum formula)
+                        if ($currentRow === $tatapMukaStartRow) {
+                            $sheet->setCellValue("E$currentRow", "=IF(D$currentRow=\"\",\"\",D$currentRow)");
+                        } else {
+                            $prevRow = $currentRow - 1;
+                            $sheet->setCellValue("E$currentRow", "=IF(D$currentRow=\"\",\"\",E$prevRow+D$currentRow)");
                         }
                         $sheet->getStyle("E$currentRow")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER)->setVertical(Alignment::VERTICAL_CENTER);
 
-                        // Col F: JP Dibayarkan (Explicit numeric)
-                        if (($tm['jp_dibayarkan'] ?? 0) > 0) {
-                            $sheet->setCellValueExplicit("F$currentRow", (float) $tm['jp_dibayarkan'], DataType::TYPE_NUMERIC);
-                        }
+                        // Col F: JP Dibayarkan (Excel formula: excess over minimum JP wajib)
+                        $sheet->setCellValue("F$currentRow", "=IF(D$currentRow=\"\",\"\",MAX(0,MIN(D$currentRow,E$currentRow-$minJp)))");
                         $sheet->getStyle("F$currentRow")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER)->setVertical(Alignment::VERTICAL_CENTER);
 
-                        // Col H: Keterangan (Col G is hidden)
-                        $sheet->setCellValue("H$currentRow", $ket);
+                        // Col G: Keterangan (auto formula if empty)
+                        if ($ket !== '') {
+                            $sheet->setCellValue("G$currentRow", $ket);
+                        } else {
+                            $sheet->setCellValue("G$currentRow", "=IF(F$currentRow>0,\"DIBAYARKAN PADA DIKLAT \"&B$currentRow,\"\")");
+                        }
+                        $sheet->getStyle("G$currentRow")->getAlignment()->setVertical(Alignment::VERTICAL_CENTER)->setWrapText(true);
+
+                        // Col H: Panitia Host
+                        $sheet->setCellValue("H$currentRow", $panitiaHost);
                         $sheet->getStyle("H$currentRow")->getAlignment()->setVertical(Alignment::VERTICAL_CENTER)->setWrapText(true);
 
                         $sheet->getStyle("A$currentRow:H$currentRow")->applyFromArray($thinBorders);
 
-                        // Track consecutive identical pelatihan for vertical merging
-                        if ($currentPelatihan === null) {
-                            $currentPelatihan = $tm['nama_pelatihan'];
-                            $pelatihanStartRow = $currentRow;
-                        } elseif ($currentPelatihan !== $tm['nama_pelatihan']) {
-                            if ($pelatihanStartRow < $currentRow - 1) {
-                                $sheet->mergeCells("B$pelatihanStartRow:B" . ($currentRow - 1));
-                                $sheet->getStyle("B$pelatihanStartRow")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER)->setVertical(Alignment::VERTICAL_CENTER);
-                            }
-                            $currentPelatihan = $tm['nama_pelatihan'];
-                            $pelatihanStartRow = $currentRow;
-                        }
-
                         $currentRow++;
-                    }
-
-                    // Merge trailing identical pelatihan
-                    if ($pelatihanStartRow && $pelatihanStartRow < $currentRow - 1) {
-                        $sheet->mergeCells("B$pelatihanStartRow:B" . ($currentRow - 1));
-                        $sheet->getStyle("B$pelatihanStartRow")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER)->setVertical(Alignment::VERTICAL_CENTER);
                     }
                 } else {
                     // Empty tatap muka row
@@ -240,8 +227,7 @@ class WidyaiswaraIndividuExport implements WithEvents, WithTitle
                     $sheet->setCellValue("D$rowTotalA", 0);
                     $sheet->setCellValue("F$rowTotalA", 0);
                 }
-                $minJp = (int) ($this->rekap['minimum_jp'] ?? 32);
-                $sheet->setCellValue("H$rowTotalA", 'Jam Wajib ' . $minJp . ' JP');
+                $sheet->setCellValue("G$rowTotalA", 'Jam Wajib ' . $minJp . ' JP');
 
                 $sheet->getStyle("A$rowTotalA:H$rowTotalA")->applyFromArray($thinBorders);
                 $sheet->getStyle("B$rowTotalA")->getFont()->setBold(true);
@@ -249,7 +235,7 @@ class WidyaiswaraIndividuExport implements WithEvents, WithTitle
                 $sheet->getStyle("D$rowTotalA")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
                 $sheet->getStyle("F$rowTotalA")->getFont()->setBold(true);
                 $sheet->getStyle("F$rowTotalA")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
-                $sheet->getStyle("H$rowTotalA")->getFont()->setBold(true);
+                $sheet->getStyle("G$rowTotalA")->getFont()->setBold(true);
                 $currentRow++;
 
                 // Row B. KONVERSI (Merge B:C)
@@ -298,9 +284,9 @@ class WidyaiswaraIndividuExport implements WithEvents, WithTitle
                             $sheet->getStyle("F$currentRow")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER)->setVertical(Alignment::VERTICAL_CENTER);
                         }
 
-                        // Col H: Keterangan
-                        $sheet->setCellValue("H$currentRow", $ketKv);
-                        $sheet->getStyle("H$currentRow")->getAlignment()->setVertical(Alignment::VERTICAL_CENTER)->setWrapText(true);
+                        // Col G: Keterangan
+                        $sheet->setCellValue("G$currentRow", $ketKv);
+                        $sheet->getStyle("G$currentRow")->getAlignment()->setVertical(Alignment::VERTICAL_CENTER)->setWrapText(true);
 
                         $sheet->getStyle("A$currentRow:H$currentRow")->applyFromArray($thinBorders);
                         $currentRow++;

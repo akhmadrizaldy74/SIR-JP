@@ -23,7 +23,7 @@
                     @method('PUT')
 
                     <div class="mb-3">
-                        <label for="pelatihan_id" class="form-label fw-semibold small">Program Pelatihan <span class="text-danger">*</span></label>
+                        <label for="pelatihan_id" class="form-label fw-semibold small">Nama Pelatihan <span class="text-danger">*</span></label>
                         <select class="form-select @error('pelatihan_id') is-invalid @enderror" id="pelatihan_id" name="pelatihan_id" required>
                             @foreach($pelatihans as $p)
                                 <option value="{{ $p->id }}" {{ old('pelatihan_id', $angkatan->pelatihan_id) == $p->id ? 'selected' : '' }}>

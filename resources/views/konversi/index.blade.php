@@ -100,15 +100,31 @@
                             @endphp
                             <span class="badge bg-{{ $badgeValid }} badge-custom">{{ $kv->status_validasi }}</span>
                         </td>
-                        <td class="text-center">
-                            <div class="btn-group btn-group-sm" role="group">
-                                <a href="{{ route('konversi.show', $kv) }}" class="btn btn-outline-info" title="Detail Data">
+                        <td class="text-center" style="white-space: nowrap;">
+                            <div class="d-inline-flex align-items-center justify-content-center gap-1 flex-nowrap">
+                                @if(($kv->status_validasi === 'Menunggu') && (auth()->user()?->isKepalaPusat() || auth()->user()?->isAdministrator()))
+                                    <form action="{{ route('konversi.verifikasi', $kv) }}" method="POST" class="d-inline">
+                                        @csrf
+                                        <input type="hidden" name="status_validasi" value="Disetujui">
+                                        <button type="submit" class="btn btn-sm btn-outline-success" title="Setujui Konversi JP">
+                                            <i class="bi bi-check-lg"></i>
+                                        </button>
+                                    </form>
+                                    <form action="{{ route('konversi.verifikasi', $kv) }}" method="POST" class="d-inline">
+                                        @csrf
+                                        <input type="hidden" name="status_validasi" value="Ditolak">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger" title="Tolak Konversi JP">
+                                            <i class="bi bi-x-lg"></i>
+                                        </button>
+                                    </form>
+                                @endif
+                                <a href="{{ route('konversi.show', $kv) }}" class="btn btn-sm btn-outline-info" title="Detail Data">
                                     <i class="bi bi-eye"></i>
                                 </a>
-                                <a href="{{ route('konversi.edit', $kv) }}" class="btn btn-outline-warning" title="Edit Data">
+                                <a href="{{ route('konversi.edit', $kv) }}" class="btn btn-sm btn-outline-warning" title="Edit Data">
                                     <i class="bi bi-pencil"></i>
                                 </a>
-                                <button type="button" class="btn btn-outline-danger" title="Hapus Data" onclick="confirmDelete('del-kv-{{ $kv->id }}', 'Hapus data kegiatan konversi ini?')">
+                                <button type="button" class="btn btn-sm btn-outline-danger" title="Hapus Data" onclick="confirmDelete('del-kv-{{ $kv->id }}', 'Hapus data kegiatan konversi ini?')">
                                     <i class="bi bi-trash"></i>
                                 </button>
                             </div>

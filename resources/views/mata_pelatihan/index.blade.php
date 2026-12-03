@@ -12,12 +12,29 @@
 <div class="container-fluid p-0">
     <div class="card border-0 shadow-sm" style="border-radius: 10px;">
         <div class="card-body p-4">
-            <!-- Header Filters & Tambah Mata Pelatihan Row -->
+            <!-- Bar Tombol Aksi Atas: Unduh Template & Import -->
+            <div class="d-flex justify-content-start align-items-center flex-wrap gap-2 pb-3 mb-3 border-bottom">
+                <a href="{{ route('mata-pelatihan.template') }}"
+                   class="btn btn-outline-success fw-semibold px-3 py-2 d-inline-flex align-items-center gap-2"
+                   style="border-radius: 6px; font-size: 0.85rem;">
+                    <i class="bi bi-file-earmark-excel-fill"></i>
+                    <span>Unduh Template Mata Pelatihan</span>
+                </a>
+                <button type="button"
+                        class="btn btn-primary fw-semibold px-3 py-2 d-inline-flex align-items-center gap-2"
+                        style="background-color: #2563EB; border-radius: 6px; font-size: 0.85rem;"
+                        data-bs-toggle="modal" data-bs-target="#modalImportMapel">
+                    <i class="bi bi-upload"></i>
+                    <span>Import</span>
+                </button>
+            </div>
+
+            <!-- Header Filters Row -->
             <form method="GET" action="{{ route('mata-pelatihan.index') }}" id="filterMapelForm" class="row g-3 align-items-end mb-4">
-                <div class="col-12 col-md-4">
-                    <label class="form-label small fw-semibold text-dark mb-1">Pelatihan <span class="text-danger">*</span></label>
+                <div class="col-12 col-md-5">
+                    <label class="form-label small fw-semibold text-dark mb-1">Nama Pelatihan</label>
                     <select name="pelatihan_id" class="form-select" style="font-size: 0.9rem;">
-                        <option value="">~ Pilih ~</option>
+                        <option value="">~ Semua Pelatihan ~</option>
                         @foreach($pelatihans as $p)
                             <option value="{{ $p->id }}" {{ $pelatihanId == $p->id ? 'selected' : '' }}>
                                 {{ $p->nama_pelatihan }}
@@ -26,9 +43,9 @@
                     </select>
                 </div>
                 <div class="col-12 col-md-3">
-                    <label class="form-label small fw-semibold text-dark mb-1">Tahun Kurikulum <span class="text-danger">*</span></label>
+                    <label class="form-label small fw-semibold text-dark mb-1">Tahun Kurikulum</label>
                     <select name="tahun_kurikulum" class="form-select" style="font-size: 0.9rem;">
-                        <option value="">~ Pilih ~</option>
+                        <option value="">~ Semua Tahun ~</option>
                         @foreach($tahuns as $t)
                             <option value="{{ $t->tahun }}" {{ $tahunKurikulum == $t->tahun ? 'selected' : '' }}>
                                 {{ $t->tahun }}
@@ -46,14 +63,6 @@
                             <i class="bi bi-x-circle"></i>
                         </a>
                     @endif
-                </div>
-                <div class="col-12 col-md-auto ms-md-auto">
-                    <a href="{{ route('mata-pelatihan.create', ['pelatihan_id' => $pelatihanId, 'tahun_kurikulum' => $tahunKurikulum]) }}" 
-                       class="btn text-white fw-semibold px-3 py-2 d-inline-flex align-items-center gap-2"
-                       style="background-color: #0B1727; border-radius: 6px; font-size: 0.85rem;">
-                        <i class="bi bi-plus-lg"></i>
-                        <span>Tambah Mata Pelatihan</span>
-                    </a>
                 </div>
             </form>
 
@@ -93,7 +102,7 @@
                             <th class="py-3 px-3 fw-semibold" style="width: 120px;">Kurikulum</th>
                             <th class="py-3 px-3 fw-semibold">Mata Pelatihan</th>
                             <th class="py-3 px-3 fw-semibold text-center" style="width: 80px;">JP</th>
-                            <th class="py-3 px-3 fw-semibold">Pelatihan</th>
+                            <th class="py-3 px-3 fw-semibold">Nama Pelatihan</th>
                             <th class="py-3 px-3 fw-semibold text-center" style="width: 140px; border-top-right-radius: 4px;">Tools</th>
                         </tr>
                     </thead>
@@ -191,30 +200,83 @@
     </div>
 </div>
 
+<!-- Modal Import Excel Mata Pelatihan -->
+<div class="modal fade" id="modalImportMapel" tabindex="-1" aria-labelledby="modalImportMapelLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content border-0 shadow">
+            <form action="{{ route('mata-pelatihan.import') }}" method="POST" enctype="multipart/form-data">
+                @csrf
+                <div class="modal-header text-white" style="background-color: #0B1727;">
+                    <h5 class="modal-title fw-semibold fs-6" id="modalImportMapelLabel">
+                        <i class="bi bi-file-earmark-excel me-1 text-success"></i> Import Mata Pelatihan dari Excel
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <div class="alert alert-light border small mb-3">
+                        <div class="fw-bold text-dark mb-2">Contoh Format Kolom Excel (A - D):</div>
+                        <div class="table-responsive">
+                            <table class="table table-bordered table-sm mb-2 text-center bg-white" style="font-size: 0.78rem;">
+                                <thead style="background-color: #FDE047;">
+                                    <tr>
+                                        <th>Tahun</th>
+                                        <th>Nama Pelatihan</th>
+                                        <th>Mata Pelatihan</th>
+                                        <th>JP</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td>2026</td>
+                                        <td>Testing</td>
+                                        <td class="text-start">Algoritma</td>
+                                        <td>3</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="text-muted"></td>
+                                        <td class="text-muted"></td>
+                                        <td class="text-start">Teknik Komputer</td>
+                                        <td>4</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="text-muted"></td>
+                                        <td class="text-muted"></td>
+                                        <td class="text-start">Bahasa Asing</td>
+                                        <td>5</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <div class="text-muted" style="font-size: 0.78rem;">
+                            <i class="bi bi-info-circle text-primary me-1"></i>
+                            <strong>Tips:</strong> Kolom <em>Tahun</em> dan <em>Nama Pelatihan</em> cukup ditulis di baris pertama, baris berikutnya di pelatihan yang sama boleh dikosongkan dan akan otomatis mengikuti baris di atasnya.
+                        </div>
+                    </div>
+
+                    <div class="mb-2">
+                        <label for="fileImportMapel" class="form-label fw-semibold small text-dark">
+                            Pilih Berkas Excel (.xlsx, .xls, .csv) <span class="text-danger">*</span>
+                        </label>
+                        <input type="file" name="file" id="fileImportMapel" class="form-control" accept=".xlsx,.xls,.csv" required>
+                    </div>
+                </div>
+                <div class="modal-footer bg-light py-2 d-flex justify-content-between">
+                    <a href="{{ route('mata-pelatihan.template') }}" class="btn btn-sm btn-outline-success">
+                        <i class="bi bi-download me-1"></i> Unduh Template
+                    </a>
+                    <div>
+                        <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Batal</button>
+                        <button type="submit" class="btn btn-sm btn-primary" style="background-color: #2563EB;">
+                            <i class="bi bi-upload me-1"></i> Mulai Import
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
 @push('scripts')
-<script>
-    function updatePerPage(val) {
-        const url = new URL(window.location.href);
-        url.searchParams.set('per_page', val);
-        window.location.href = url.toString();
-    }
-
-    function submitSearch() {
-        const val = document.getElementById('searchInput').value;
-        const url = new URL(window.location.href);
-        if (val) {
-            url.searchParams.set('search', val);
-        } else {
-            url.searchParams.delete('search');
-        }
-        window.location.href = url.toString();
-    }
-
-    document.getElementById('searchInput')?.addEventListener('keypress', function(e) {
-        if (e.key === 'Enter') {
-            submitSearch();
-        }
-    });
-</script>
+<script src="{{ asset('assets/js/pages/mata-pelatihan-index.js') }}?v={{ time() }}"></script>
 @endpush
 @endsection
