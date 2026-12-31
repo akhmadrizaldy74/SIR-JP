@@ -80,18 +80,11 @@ class AttendanceRequestController extends Controller
 
     public function downloadEvidence(AttendanceEvidence $evidence)
     {
-        $disk = Storage::disk('local')->exists($evidence->path_file)
-            ? 'local'
-            : (Storage::disk('public')->exists($evidence->path_file) ? 'public' : null);
-
-        if (!$disk) {
-            abort(404, 'Berkas bukti tidak ditemukan pada server.');
-        }
-
-        return Storage::disk($disk)->response(
+        return \App\Support\DbFileStorage::serve(
             $evidence->path_file,
             $evidence->nama_file_asli,
-            ['Content-Type' => $evidence->mime_type]
+            false,
+            $evidence->mime_type
         );
     }
 }

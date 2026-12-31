@@ -58,7 +58,7 @@ class ClassDocumentationController extends Controller
         $file = $request->file('foto');
         $origName = $file->getClientOriginalName();
         $safeName = 'doc_' . time() . '_' . Str::random(12) . '.' . $file->getClientOriginalExtension();
-        $path = $file->storeAs('class_documentations', $safeName, 'local');
+        $path = \App\Support\DbFileStorage::store($file, 'class_documentations', $safeName);
 
         $doc = ClassDocumentation::create([
             'kelas_mapel_id' => $validated['kelas_mapel_id'],
@@ -78,14 +78,11 @@ class ClassDocumentationController extends Controller
 
     public function viewFile(ClassDocumentation $classDocumentation)
     {
-        if (!Storage::disk('local')->exists($classDocumentation->path_file)) {
-            abort(404, 'Berkas foto tidak ditemukan di server.');
-        }
-
-        return Storage::disk('local')->response(
+        return \App\Support\DbFileStorage::serve(
             $classDocumentation->path_file,
             $classDocumentation->nama_file_asli,
-            ['Content-Type' => $classDocumentation->mime_type]
+            false,
+            $classDocumentation->mime_type
         );
     }
 
@@ -94,9 +91,7 @@ class ClassDocumentationController extends Controller
         $id = $classDocumentation->id;
         $kategori = $classDocumentation->kategori;
 
-        if (Storage::disk('local')->exists($classDocumentation->path_file)) {
-            Storage::disk('local')->delete($classDocumentation->path_file);
-        }
+        \App\Support\DbFileStorage::delete($classDocumentation->path_file);
 
         $classDocumentation->delete();
 

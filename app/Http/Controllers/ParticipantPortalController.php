@@ -390,16 +390,10 @@ class ParticipantPortalController extends Controller
             abort(403, 'Silakan login terlebih dahulu untuk mengakses bukti.');
         }
 
-        if (!$presensi->bukti_file || !Storage::disk('public')->exists($presensi->bukti_file)) {
+        if (!$presensi->bukti_file) {
             abort(404, 'Berkas lampiran bukti tidak ditemukan pada server.');
         }
 
-        $path = Storage::disk('public')->path($presensi->bukti_file);
-        $mime = mime_content_type($path) ?: 'application/octet-stream';
-
-        return response()->file($path, [
-            'Content-Type' => $mime,
-            'Content-Disposition' => 'inline; filename="' . basename($presensi->bukti_file) . '"'
-        ]);
+        return \App\Support\DbFileStorage::serve($presensi->bukti_file);
     }
 }

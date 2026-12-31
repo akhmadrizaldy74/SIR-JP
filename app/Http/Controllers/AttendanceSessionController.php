@@ -319,8 +319,9 @@ class AttendanceSessionController extends Controller
         // Siapkan foto dokumentasi berbasis base64 agar DomPDF merender aman tanpa timeout HTTP
         $docPhotos = [];
         foreach ($attendanceSession->documentations->take(4) as $doc) {
-            if (Storage::disk('local')->exists($doc->path_file)) {
-                $raw = Storage::disk('local')->get($doc->path_file);
+            $rawFile = \App\Support\DbFileStorage::getRaw($doc->path_file);
+            if ($rawFile) {
+                $raw = $rawFile['bytes'];
                 $docPhotos[] = [
                     'src' => 'data:' . ($doc->mime_type ?: 'image/jpeg') . ';base64,' . base64_encode($raw),
                     'kategori' => $doc->kategori,

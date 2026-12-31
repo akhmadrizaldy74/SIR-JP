@@ -307,22 +307,5 @@ Route::get('/notifications/{id}/read', [\App\Http\Controllers\NotificationContro
 
 // 18. Layanan File Upload dari Database (TiDB Cloud / Local Fallback)
 Route::get('/storage/{path}', function (string $path) {
-    $localPath = storage_path('app/public/' . $path);
-    if (is_file($localPath)) {
-        return response()->file($localPath);
-    }
-
-    $record = \Illuminate\Support\Facades\DB::table('file_uploads')
-        ->where('path', $path)
-        ->first();
-
-    if (!$record) {
-        abort(404);
-    }
-
-    return response(base64_decode($record->content), 200, [
-        'Content-Type' => $record->mime_type,
-        'Content-Disposition' => 'inline; filename="' . basename($path) . '"',
-        'Cache-Control' => 'public, max-age=86400',
-    ]);
-})->where('path', '.*');
+    return \App\Support\DbFileStorage::serve($path);
+})->where('path', '.*')->name('tidb.storage.serve');

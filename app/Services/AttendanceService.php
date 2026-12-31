@@ -382,7 +382,7 @@ class AttendanceService
         $buktiPath = null;
         if ($uploadedFile && $uploadedFile->isValid()) {
             $fileName = 'bukti_sess_' . $session->id . '_pst_' . $peserta->id . '_' . time() . '.' . $uploadedFile->getClientOriginalExtension();
-            $buktiPath = $uploadedFile->storeAs('presensi_evidence/' . $session->id, $fileName, 'public');
+            $buktiPath = \App\Support\DbFileStorage::store($uploadedFile, 'presensi_evidence/' . $session->id, $fileName);
         }
 
         $requiresApproval = in_array($status, ['Sakit', 'Izin', 'Dispensasi']);
@@ -571,7 +571,7 @@ class AttendanceService
                 $originalName = $file->getClientOriginalName();
                 $extension = $file->getClientOriginalExtension();
                 $safeName = 'evidence_' . time() . '_' . Str::random(12) . '.' . $extension;
-                $path = $file->storeAs('attendance_evidences', $safeName, 'local');
+                $path = \App\Support\DbFileStorage::store($file, 'attendance_evidences', $safeName);
 
                 AttendanceEvidence::create([
                     'attendance_request_id' => $request->id,

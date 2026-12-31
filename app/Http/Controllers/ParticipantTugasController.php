@@ -88,15 +88,15 @@ class ParticipantTugasController extends Controller
         $fileName = 'tugas_' . $tugas->id . '_peserta_' . $peserta->id . '_' . time() . '.' . $file->getClientOriginalExtension();
         
         // Simpan file ke storage privat non-publik
-        $path = $file->storeAs('tugas_submissions/' . $tugas->id, $fileName);
+        $path = \App\Support\DbFileStorage::store($file, 'tugas_submissions/' . $tugas->id, $fileName);
 
         // Hapus file lama jika ada
         $existing = PengumpulanTugas::where('tugas_id', $tugas->id)
             ->where('peserta_id', $peserta->id)
             ->first();
 
-        if ($existing && $existing->file_jawaban && Storage::exists($existing->file_jawaban)) {
-            Storage::delete($existing->file_jawaban);
+        if ($existing && $existing->file_jawaban) {
+            \App\Support\DbFileStorage::delete($existing->file_jawaban);
         }
 
         PengumpulanTugas::updateOrCreate(
@@ -126,10 +126,10 @@ class ParticipantTugasController extends Controller
             ->where('peserta_id', $peserta->id)
             ->firstOrFail();
 
-        if (!Storage::exists($pengumpulan->file_jawaban)) {
-            abort(404, 'File tugas tidak ditemukan di server.');
-        }
-
-        return Storage::download($pengumpulan->file_jawaban, $pengumpulan->nama_file_asli ?? 'tugas_jawaban.pdf');
+        return \App\Support\DbFileStorage::serve(
+            $pengumpulan->file_jawaban,
+            $pengumpulan->nama_file_asli ?? 'tugas_jawaban.pdf',
+            true
+        );
     }
 }
