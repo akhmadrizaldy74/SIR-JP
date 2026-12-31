@@ -28,7 +28,6 @@
   "env": {
     "APP_NAME": "SIR-JP",
     "APP_ENV": "production",
-    "APP_DEBUG": "false",
     "APP_TIMEZONE": "Asia/Jakarta",
     "APP_CONFIG_CACHE": "/tmp/bootstrap/cache/config.php",
     "APP_EVENTS_CACHE": "/tmp/bootstrap/cache/events.php",
