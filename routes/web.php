@@ -304,3 +304,25 @@ Route::middleware('auth')->group(function () {
 Route::get('/notifications/live', [\App\Http\Controllers\NotificationController::class, 'live'])->name('notifications.live');
 Route::post('/notifications/mark-all-read', [\App\Http\Controllers\NotificationController::class, 'markAllRead'])->name('notifications.mark-all-read');
 Route::get('/notifications/{id}/read', [\App\Http\Controllers\NotificationController::class, 'markSingleRead'])->name('notifications.read');
+
+// 18. Layanan File Upload dari Database (TiDB Cloud / Local Fallback)
+Route::get('/storage/{path}', function (string $path) {
+    $localPath = storage_path('app/public/' . $path);
+    if (is_file($localPath)) {
+        return response()->file($localPath);
+    }
+
+    $record = \Illuminate\Support\Facades\DB::table('file_uploads')
+        ->where('path', $path)
+        ->first();
+
+    if (!$record) {
+        abort(404);
+    }
+
+    return response(base64_decode($record->content), 200, [
+        'Content-Type' => $record->mime_type,
+        'Content-Disposition' => 'inline; filename="' . basename($path) . '"',
+        'Cache-Control' => 'public, max-age=86400',
+    ]);
+})->where('path', '.*');
