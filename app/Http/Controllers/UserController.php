@@ -274,7 +274,7 @@ class UserController extends Controller
 
         // Jika role diubah menjadi widyaiswara, pastikan data di tabel widyaiswaras terhubung
         if ($user->role === 'widyaiswara' || in_array('Widyaiswara', $user->roles ?? [])) {
-            Widyaiswara::firstOrCreate(
+            $wi = Widyaiswara::firstOrCreate(
                 ['email' => $user->email],
                 [
                     'nik' => $user->nik ?: ('WI-' . strtoupper(substr(md5($user->email), 0, 10))),
@@ -285,6 +285,9 @@ class UserController extends Controller
                     'status' => 'Aktif',
                 ]
             );
+            if (!$wi->wasRecentlyCreated && $wi->nama_lengkap !== $user->name) {
+                $wi->update(['nama_lengkap' => $user->name]);
+            }
         }
 
         LogAktivitas::catat('Manajemen Pengguna', 'Ubah Pengguna/Role', "Memperbarui akun {$user->name} (Role: {$user->role})");
