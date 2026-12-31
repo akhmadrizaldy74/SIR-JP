@@ -462,7 +462,7 @@ class WidyaiswaraPortalController extends Controller
                 abort(403, 'Anda hanya dapat mengajukan konversi bahan ajar untuk akun Widyaiswara Anda sendiri.');
             }
         }
-        $filePath = $request->file('file_bukti')->store('konversi_bahan_ajar', 'public');
+        $filePath = \App\Support\DbFileStorage::store($request->file('file_bukti'), 'konversi_bahan_ajar');
 
         $konversi = KonversiJp::create([
             'widyaiswara_id' => $wi->id,

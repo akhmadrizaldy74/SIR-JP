@@ -87,7 +87,7 @@ class SanggahanJpController extends Controller
         $rekap = app(JPRecapitulationService::class)->hitungWidyaiswara($wi->id, (int) $validated['bulan'], (int) $validated['tahun']);
         $jpTercatat = (float) ($rekap['total_ab'] ?? 0);
 
-        $filePath = $request->file('file_bukti')->store('sanggahan_jp', 'public');
+        $filePath = \App\Support\DbFileStorage::store($request->file('file_bukti'), 'sanggahan_jp');
 
         SanggahanJp::create([
             'widyaiswara_id' => $wi->id,
