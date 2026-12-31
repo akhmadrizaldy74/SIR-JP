@@ -172,6 +172,19 @@ class KonversiJpController extends Controller
         ]);
 
         $konversi->update(['status_validasi' => $validated['status_validasi']]);
+
+        // Jika disetujui Admin dan rekap bulan terkait belum dibayarkan, kembalikan status verifikasi Kapus ke Menunggu
+        // agar Kepala Pusat bisa meninjau/menyetujui ulang sebelum dicairkan Keuangan.
+        if ($validated['status_validasi'] === 'Disetujui' && $konversi->tanggal_kegiatan) {
+            $tgl = \Carbon\Carbon::parse($konversi->tanggal_kegiatan);
+            \App\Models\RekapVerifikasi::where('widyaiswara_id', $konversi->widyaiswara_id)
+                ->where('bulan', $tgl->month)
+                ->where('tahun', $tgl->year)
+                ->where('status_pembayaran', '!=', 'Sudah Dibayarkan')
+                ->where('status', 'Disetujui')
+                ->update(['status' => 'Menunggu']);
+        }
+
         LogAktivitas::catat('Verifikasi JP', 'Verifikasi Konversi JP', "Status Konversi #{$konversi->id} ({$konversi->nama_kegiatan}): {$validated['status_validasi']}");
 
         return back()->with('success', "Status Konversi JP berhasil diubah menjadi {$validated['status_validasi']}.");

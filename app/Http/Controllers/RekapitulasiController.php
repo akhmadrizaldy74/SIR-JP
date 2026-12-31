@@ -224,7 +224,7 @@ class RekapitulasiController extends Controller
 
         $buktiPath = $verif->bukti_pembayaran;
         if ($validated['status_pembayaran'] === 'Sudah Dibayarkan' && $request->hasFile('bukti_pembayaran')) {
-            $buktiPath = $request->file('bukti_pembayaran')->store('bukti_pembayaran', 'public');
+            $buktiPath = \App\Support\DbFileStorage::store($request->file('bukti_pembayaran'), 'bukti_pembayaran');
         }
 
         $verif->status_pembayaran = $validated['status_pembayaran'];

@@ -378,6 +378,35 @@ class NotificationService
         } catch (\Throwable $e) {
         }
 
+        try {
+            $konversiApproved = KonversiJp::with('widyaiswara')
+                ->where('status_validasi', 'Disetujui')
+                ->orderByDesc('updated_at')
+                ->take(10)
+                ->get();
+
+            foreach ($konversiApproved as $kv) {
+                $wiNama = $kv->widyaiswara?->nama_gelar ?? 'Widyaiswara';
+                $ts = $kv->updated_at ?? $kv->created_at ?? now();
+                $notifications[] = [
+                    'id' => 'kapus_konversi_' . $kv->id,
+                    'title' => 'Konversi Bahan Ajar Disetujui Admin',
+                    'message' => "{$wiNama}: {$kv->nama_kegiatan} ({$kv->jumlah_jp} JP) siap diverifikasi pada Rekapitulasi.",
+                    'url' => route('rekapitulasi.index', [
+                        'bulan' => $kv->tanggal_kegiatan ? Carbon::parse($kv->tanggal_kegiatan)->month : now()->month,
+                        'tahun' => $kv->tanggal_kegiatan ? Carbon::parse($kv->tanggal_kegiatan)->year : now()->year,
+                    ]),
+                    'time_formatted' => $this->formatDiffForHumans($ts),
+                    'created_at' => $ts,
+                    'icon' => 'bi-journal-check',
+                    'bg_color' => '#DBEAFE',
+                    'text_color' => '#1D4ED8',
+                    'badge' => 'Konversi JP',
+                ];
+            }
+        } catch (\Throwable $e) {
+        }
+
         return $this->sortByLatest($notifications);
     }
 

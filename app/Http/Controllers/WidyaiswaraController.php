@@ -162,7 +162,24 @@ class WidyaiswaraController extends Controller
             'instansi.required' => 'Instansi wajib diisi.',
         ]);
 
+        $oldEmail = $widyaiswara->email;
         $widyaiswara->update($validated);
+
+        $linkedUser = \App\Models\User::where(function ($q) use ($oldEmail, $validated) {
+            if (!empty($oldEmail)) {
+                $q->orWhere('email', $oldEmail);
+            }
+            if (!empty($validated['email'])) {
+                $q->orWhere('email', $validated['email']);
+            }
+        })->first();
+        if ($linkedUser) {
+            $linkedUser->update([
+                'name' => $validated['nama_lengkap'],
+                'email' => $validated['email'] ?: $linkedUser->email,
+                'phone' => $validated['nomor_telepon'] ?? $linkedUser->phone,
+            ]);
+        }
 
         LogAktivitas::catat('Widyaiswara', 'Ubah Data', 'Memperbarui data Widyaiswara: ' . $widyaiswara->nama_gelar);
 

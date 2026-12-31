@@ -33,9 +33,21 @@ class ProfileController extends Controller
             'username.unique' => 'Username sudah digunakan.',
         ]);
 
+        $oldEmail = $user->email;
         $user->update($validated);
 
-        LogAktivitas::catat('Pengguna', 'Memperbarui Profil', 'Penyelenggara memperbarui data profil akun.');
+        $wi = \App\Models\Widyaiswara::where('email', $oldEmail)
+            ->orWhere('email', $validated['email'])
+            ->first();
+        if ($wi) {
+            $wi->update([
+                'nama_lengkap' => $validated['name'],
+                'email' => $validated['email'],
+                'nomor_telepon' => $validated['phone'] ?? $wi->nomor_telepon,
+            ]);
+        }
+
+        LogAktivitas::catat('Pengguna', 'Memperbarui Profil', $user->name . ' memperbarui data profil akun.');
 
         return back()->with('success', 'Profil berhasil diperbarui.');
     }

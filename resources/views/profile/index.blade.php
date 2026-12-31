@@ -1,7 +1,15 @@
 @extends('layouts.app')
 
 @section('title', 'Profil Pengguna')
-@section('page_title', 'Profil Penyelenggara')
+@php
+    $roleLabel = match(strtolower((string) ($user->role ?? ''))) {
+        'widyaiswara' => 'Widyaiswara',
+        'kepala_pusat', 'kepala pusat' => 'Kepala Pusat',
+        'keuangan' => 'Keuangan',
+        default => 'Penyelenggara (Administrator)',
+    };
+@endphp
+@section('page_title', 'Profil ' . ($roleLabel === 'Penyelenggara (Administrator)' ? 'Penyelenggara' : $roleLabel))
 
 @section('breadcrumb')
     <li class="breadcrumb-item active" aria-current="page">Profil Pengguna</li>
@@ -16,7 +24,7 @@
             </div>
             <h5 class="fw-bold mb-1">{{ $user->name }}</h5>
             <p class="text-muted small mb-3">{{ $user->email }}</p>
-            <span class="badge bg-primary px-3 py-2 rounded-pill">Penyelenggara (Administrator)</span>
+            <span class="badge bg-primary px-3 py-2 rounded-pill">{{ $roleLabel }}</span>
             <hr class="my-4">
             <div class="text-start small">
                 <div class="d-flex justify-content-between mb-2">
@@ -48,7 +56,7 @@
                     @method('PUT')
 
                     <div class="mb-3">
-                        <label for="name" class="form-label fw-semibold small">Nama Lengkap Penyelenggara <span class="text-danger">*</span></label>
+                        <label for="name" class="form-label fw-semibold small">Nama Lengkap <span class="text-danger">*</span></label>
                         <input type="text" class="form-control @error('name') is-invalid @enderror" id="name" name="name" value="{{ old('name', $user->name) }}" required>
                         @error('name')
                             <div class="invalid-feedback">{{ $message }}</div>
