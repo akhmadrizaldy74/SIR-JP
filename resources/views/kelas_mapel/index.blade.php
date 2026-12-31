@@ -32,7 +32,14 @@
                         </a>
                     @endif
                 </div>
-                <div class="col-12 col-md-auto ms-md-auto">
+                <div class="col-12 col-md-auto ms-md-auto d-flex flex-wrap gap-2">
+                    <button type="button"
+                            class="btn btn-success fw-semibold px-3 py-2 d-inline-flex align-items-center gap-2"
+                            style="border-radius: 6px; font-size: 0.85rem;"
+                            data-bs-toggle="modal" data-bs-target="#importKelasModal">
+                        <i class="bi bi-file-earmark-excel"></i>
+                        <span>Import Excel (s.d Pengajar)</span>
+                    </button>
                     <a href="{{ route('kelas-mapel.create') }}"
                        class="btn text-white fw-semibold px-3 py-2 d-inline-flex align-items-center gap-2"
                        style="background-color: #0B1727; border-radius: 6px; font-size: 0.85rem;">
@@ -153,6 +160,43 @@
                     </div>
                 </div>
             @endif
+        </div>
+    </div>
+</div>
+
+<!-- Modal Import Excel Kelas & Pengajar -->
+<div class="modal fade" id="importKelasModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow rounded-4">
+            <div class="modal-header border-bottom-0 pb-0">
+                <h5 class="modal-title fw-bold">
+                    <i class="bi bi-file-earmark-excel text-success me-2"></i>Import Kelas &amp; Pengajar (Excel)
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form action="{{ route('kelas-mapel.import') }}" method="POST" enctype="multipart/form-data">
+                @csrf
+                <div class="modal-body">
+                    <p class="text-muted small mb-3">
+                        Unggah file Excel untuk mengimpor data <strong>Pelatihan, Angkatan, Mata Pelatihan, Kelas, Penyelenggara</strong> sekaligus menugaskan <strong>Pengajar &amp; Perannya</strong> langsung ke sistem.
+                    </p>
+                    <div class="mb-3">
+                        <a href="{{ route('kelas-mapel.template') }}" class="btn btn-outline-primary btn-sm">
+                            <i class="bi bi-download me-1"></i> Unduh Template Excel (.xlsx)
+                        </a>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small fw-semibold">Pilih File Excel (.xlsx / .xls / .csv) <span class="text-danger">*</span></label>
+                        <input type="file" name="file" class="form-control form-control-sm" accept=".xlsx,.xls,.csv" required>
+                    </div>
+                </div>
+                <div class="modal-footer border-top-0 pt-0">
+                    <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal">Batal</button>
+                    <button type="submit" class="btn btn-success btn-sm px-3">
+                        <i class="bi bi-upload me-1"></i> Import Sekarang
+                    </button>
+                </div>
+            </form>
         </div>
     </div>
 </div>

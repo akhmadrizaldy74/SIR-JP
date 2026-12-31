@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
 @section('title', 'Rekapitulasi Tahunan')
-@section('page_title', 'Rekapitulasi Jam Pelajaran Tahunan')
+@section('page_title', 'Rekapitulasi & Grafik JP Tahunan')
 
 @section('breadcrumb')
     <li class="breadcrumb-item"><a href="{{ route('rekapitulasi.index') }}">Rekapitulasi JP</a></li>
@@ -51,6 +51,30 @@
         </form>
     </div>
 </div>
+
+<!-- GRAFIK REPORT PER BULAN PER ORANG DALAM SATU TAHUN -->
+@if($rekapTahunan->isNotEmpty())
+<div class="card-custom mb-4">
+    <div class="card-custom-header flex-wrap gap-2">
+        <h5 class="card-custom-title mb-0">
+            <i class="bi bi-bar-chart-line-fill text-primary"></i> Grafik Report JP Per Bulan Per Orang &bull; Tahun {{ $tahun }}
+        </h5>
+        <div class="d-flex align-items-center gap-2">
+            <label class="small fw-semibold text-muted mb-0 text-nowrap">Pilih Widyaiswara:</label>
+            <select id="selectWiChart" class="form-select form-select-sm" style="min-width: 240px;">
+                @foreach($rekapTahunan as $idx => $wi)
+                    <option value="{{ $wi['id'] }}" {{ $idx === 0 ? 'selected' : '' }}>
+                        {{ $wi['nama_gelar'] }} (Total: {{ $wi['total_ab'] }} JP)
+                    </option>
+                @endforeach
+            </select>
+        </div>
+    </div>
+    <div class="p-4">
+        <canvas id="chartPerOrangTahunan" height="100"></canvas>
+    </div>
+</div>
+@endif
 
 <div class="card-custom">
     <div class="card-custom-header">
@@ -108,3 +132,88 @@
     </div>
 </div>
 @endsection
+
+@push('scripts')
+@if($rekapTahunan->isNotEmpty())
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const rawData = @json($rekapTahunan->keyBy('id'));
+    const labels = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+    const ctx = document.getElementById('chartPerOrangTahunan')?.getContext('2d');
+    if (!ctx) return;
+
+    let chartInstance = null;
+
+    function renderPersonChart(wiId) {
+        const wi = rawData[wiId];
+        if (!wi) return;
+
+        const dataA = [];
+        const dataB = [];
+        const dataTotal = [];
+        for (let m = 1; m <= 12; m++) {
+            const b = wi.bulanan[m] || {};
+            dataA.push(Number(b.total_a || 0));
+            dataB.push(Number(b.total_b || 0));
+            dataTotal.push(Number(b.total_ab || 0));
+        }
+
+        if (chartInstance) {
+            chartInstance.destroy();
+        }
+
+        chartInstance = new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: labels,
+                datasets: [
+                    {
+                        label: 'Tatap Muka (A)',
+                        data: dataA,
+                        backgroundColor: 'rgba(37, 99, 235, 0.8)',
+                        borderRadius: 4,
+                    },
+                    {
+                        label: 'Konversi (B)',
+                        data: dataB,
+                        backgroundColor: 'rgba(22, 163, 74, 0.8)',
+                        borderRadius: 4,
+                    },
+                    {
+                        label: 'Total (A+B)',
+                        data: dataTotal,
+                        type: 'line',
+                        borderColor: '#F59E0B',
+                        backgroundColor: '#F59E0B',
+                        borderWidth: 2,
+                        tension: 0.25,
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    legend: { position: 'top' },
+                    title: {
+                        display: true,
+                        text: 'Tren Capaian JP Bulanan: ' + wi.nama_gelar + ' ({{ $tahun }})'
+                    }
+                },
+                scales: {
+                    y: { beginAtZero: true, title: { display: true, text: 'Jam Pelajaran (JP)' } }
+                }
+            }
+        });
+    }
+
+    const selectEl = document.getElementById('selectWiChart');
+    if (selectEl && selectEl.value) {
+        renderPersonChart(selectEl.value);
+        selectEl.addEventListener('change', function() {
+            renderPersonChart(this.value);
+        });
+    }
+});
+</script>
+@endif
+@endpush

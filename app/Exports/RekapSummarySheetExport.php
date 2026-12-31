@@ -3,6 +3,7 @@
 namespace App\Exports;
 
 use App\Models\Pengaturan;
+use App\Models\RekapVerifikasi;
 use Illuminate\Support\Collection;
 use Maatwebsite\Excel\Concerns\WithEvents;
 use Maatwebsite\Excel\Concerns\WithTitle;
@@ -54,7 +55,9 @@ class RekapSummarySheetExport implements WithEvents, WithTitle
                     'G' => 15,  // Total (A + B)
                     'H' => 15,  // JP Dibayarkan
                     'I' => 15,  // Kekurangan JP
-                    'J' => 18,  // Status Pencapaian
+                    'J' => 15,  // Kelebihan JP
+                    'K' => 18,  // Status Pencapaian
+                    'L' => 28,  // Status Pembayaran (Lebih/Kurang)
                 ];
                 foreach ($widths as $col => $w) {
                     $sheet->getColumnDimension($col)->setWidth($w);
@@ -65,21 +68,21 @@ class RekapSummarySheetExport implements WithEvents, WithTitle
                 $instansiSub = Pengaturan::get('instansi_sub', 'Ketenagakerjaan');
                 $fullInstansi = strtoupper($instansi . ' ' . $instansiSub);
                 $sheet->setCellValue('A1', $fullInstansi);
-                $sheet->mergeCells('A1:J1');
+                $sheet->mergeCells('A1:L1');
                 $sheet->getStyle('A1')->getFont()->setSize(14)->setBold(true);
                 $sheet->getStyle('A1')->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER)->setVertical(Alignment::VERTICAL_CENTER);
                 $sheet->getRowDimension(1)->setRowHeight(22);
 
                 // Row 2: Title
                 $sheet->setCellValue('A2', 'REKAPITULASI JAM PELAJARAN (JP) SELURUH WIDYAISWARA');
-                $sheet->mergeCells('A2:J2');
+                $sheet->mergeCells('A2:L2');
                 $sheet->getStyle('A2')->getFont()->setSize(12)->setBold(true);
                 $sheet->getStyle('A2')->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER)->setVertical(Alignment::VERTICAL_CENTER);
                 $sheet->getRowDimension(2)->setRowHeight(20);
 
                 // Row 3: Periode & Target
                 $sheet->setCellValue('A3', 'Periode: ' . strtoupper($this->namaBulan) . ' ' . $this->tahun . ' — Batas Minimum Wajib: ' . (int) $this->minimumJp . ' JP');
-                $sheet->mergeCells('A3:J3');
+                $sheet->mergeCells('A3:L3');
                 $sheet->getStyle('A3')->getFont()->setSize(10)->setItalic(true);
                 $sheet->getStyle('A3')->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER)->setVertical(Alignment::VERTICAL_CENTER);
                 $sheet->getRowDimension(3)->setRowHeight(18);
@@ -95,7 +98,9 @@ class RekapSummarySheetExport implements WithEvents, WithTitle
                     'G' => 'Total (A + B)',
                     'H' => 'JP Dibayarkan',
                     'I' => 'Kekurangan JP',
-                    'J' => 'Status Pencapaian',
+                    'J' => 'Kelebihan JP',
+                    'K' => 'Status Pencapaian',
+                    'L' => 'Status Pembayaran',
                 ];
                 $sheet->getRowDimension(5)->setRowHeight(28);
                 foreach ($headers as $col => $title) {
@@ -117,7 +122,12 @@ class RekapSummarySheetExport implements WithEvents, WithTitle
                         'allBorders' => ['borderStyle' => Border::BORDER_THIN],
                     ],
                 ];
-                $sheet->getStyle('A5:J5')->applyFromArray($headerStyle);
+                $sheet->getStyle('A5:L5')->applyFromArray($headerStyle);
+
+                $verifikasis = RekapVerifikasi::where('bulan', $this->bulan)
+                    ->where('tahun', $this->tahun)
+                    ->get()
+                    ->keyBy('widyaiswara_id');
 
                 $thinBorders = [
                     'borders' => [
@@ -129,6 +139,21 @@ class RekapSummarySheetExport implements WithEvents, WithTitle
                 foreach ($this->rekap as $idx => $r) {
                     $sheet->getRowDimension($currentRow)->setRowHeight(20);
 
+                    $kekurangan = ($r['kekurangan_jp'] ?? 0) > 0 ? (float) $r['kekurangan_jp'] : 0;
+                    $kelebihan = ($r['kelebihan_jp'] ?? 0) > 0 ? (float) $r['kelebihan_jp'] : 0;
+                    $verif = $verifikasis->get($r['id'] ?? null);
+                    $payBase = $verif?->status_pembayaran ?? 'Belum Terbayarkan';
+
+                    if ($payBase === 'Sudah Dibayarkan') {
+                        $statusPembayaran = $kelebihan > 0
+                            ? "Sudah Dibayarkan (Lebih {$kelebihan} JP)"
+                            : ($kekurangan > 0 ? "Dibayarkan Sebagian (Kurang {$kekurangan} JP)" : 'Sudah Dibayarkan (Sesuai)');
+                    } else {
+                        $statusPembayaran = $kekurangan > 0
+                            ? "Belum Terbayarkan (Kurang {$kekurangan} JP)"
+                            : ($kelebihan > 0 ? "Siap Dibayarkan (Lebih {$kelebihan} JP)" : 'Belum Terbayarkan');
+                    }
+
                     $sheet->setCellValue("A$currentRow", $idx + 1);
                     $sheet->setCellValue("B$currentRow", $r['nama_gelar'] ?? $r['nama_lengkap']);
                     $sheet->setCellValue("C$currentRow", $r['nip'] ?? '-');
@@ -137,25 +162,38 @@ class RekapSummarySheetExport implements WithEvents, WithTitle
                     $sheet->setCellValue("F$currentRow", $r['total_b'] ?? 0);
                     $sheet->setCellValue("G$currentRow", $r['total_ab'] ?? 0);
                     $sheet->setCellValue("H$currentRow", $r['total_dibayarkan'] ?? 0);
-                    $sheet->setCellValue("I$currentRow", ($r['kekurangan_jp'] ?? 0) > 0 ? $r['kekurangan_jp'] : 0);
-                    $sheet->setCellValue("J$currentRow", $r['status_pencapaian'] ?? '-');
+                    $sheet->setCellValue("I$currentRow", $kekurangan);
+                    $sheet->setCellValue("J$currentRow", $kelebihan);
+                    $sheet->setCellValue("K$currentRow", $r['status_pencapaian'] ?? '-');
+                    $sheet->setCellValue("L$currentRow", $statusPembayaran);
 
-                    $sheet->getStyle("A$currentRow:J$currentRow")->applyFromArray($thinBorders);
+                    $sheet->getStyle("A$currentRow:L$currentRow")->applyFromArray($thinBorders);
 
                     // Alignments
                     $sheet->getStyle("A$currentRow")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
                     $sheet->getStyle("C$currentRow")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
-                    $sheet->getStyle("E$currentRow:I$currentRow")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
-                    $sheet->getStyle("J$currentRow")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+                    $sheet->getStyle("E$currentRow:L$currentRow")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
 
                     // Bold on Total AB
                     $sheet->getStyle("G$currentRow")->getFont()->setBold(true);
 
                     // Color on Kekurangan JP
-                    if (($r['kekurangan_jp'] ?? 0) > 0) {
+                    if ($kekurangan > 0) {
                         $sheet->getStyle("I$currentRow")->getFont()->getColor()->setRGB('DC2626');
                     } else {
                         $sheet->getStyle("I$currentRow")->getFont()->getColor()->setRGB('16A34A');
+                    }
+
+                    // Color on Kelebihan JP
+                    if ($kelebihan > 0) {
+                        $sheet->getStyle("J$currentRow")->getFont()->getColor()->setRGB('2563EB');
+                    }
+
+                    // Color on Status Pembayaran
+                    if ($payBase === 'Sudah Dibayarkan') {
+                        $sheet->getStyle("L$currentRow")->getFont()->getColor()->setRGB('16A34A');
+                    } else {
+                        $sheet->getStyle("L$currentRow")->getFont()->getColor()->setRGB($kekurangan > 0 ? 'DC2626' : '64748B');
                     }
 
                     $currentRow++;
@@ -175,41 +213,42 @@ class RekapSummarySheetExport implements WithEvents, WithTitle
                 $sheet->setCellValue("G$rowSummary", "=SUM(G6:G$lastDataRow)");
                 $sheet->setCellValue("H$rowSummary", "=SUM(H6:H$lastDataRow)");
                 $sheet->setCellValue("I$rowSummary", "=SUM(I6:I$lastDataRow)");
+                $sheet->setCellValue("J$rowSummary", "=SUM(J6:J$lastDataRow)");
 
-                $sheet->getStyle("A$rowSummary:J$rowSummary")->applyFromArray($thinBorders);
-                $sheet->getStyle("E$rowSummary:I$rowSummary")->getFont()->setBold(true);
-                $sheet->getStyle("E$rowSummary:I$rowSummary")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+                $sheet->getStyle("A$rowSummary:L$rowSummary")->applyFromArray($thinBorders);
+                $sheet->getStyle("E$rowSummary:J$rowSummary")->getFont()->setBold(true);
+                $sheet->getStyle("E$rowSummary:J$rowSummary")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
                 $currentRow++;
 
                 // Signature
                 $sigRow = $currentRow + 2;
                 $kota = Pengaturan::get('pimpinan_kota', 'Jakarta');
-                $sheet->mergeCells("G$sigRow:J$sigRow");
-                $sheet->setCellValue("G$sigRow", "$kota, " . date('j') . " " . $this->namaBulan . " " . $this->tahun);
-                $sheet->getStyle("G$sigRow")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+                $sheet->mergeCells("I$sigRow:L$sigRow");
+                $sheet->setCellValue("I$sigRow", "$kota, " . date('j') . " " . $this->namaBulan . " " . $this->tahun);
+                $sheet->getStyle("I$sigRow")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
 
                 $sigRow2 = $sigRow + 1;
-                $sheet->mergeCells("G$sigRow2:J$sigRow2");
-                $sheet->setCellValue("G$sigRow2", "Kepala " . $instansi);
-                $sheet->getStyle("G$sigRow2")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+                $sheet->mergeCells("I$sigRow2:L$sigRow2");
+                $sheet->setCellValue("I$sigRow2", "Kepala " . $instansi);
+                $sheet->getStyle("I$sigRow2")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
 
                 $sigRow3 = $sigRow + 2;
-                $sheet->mergeCells("G$sigRow3:J$sigRow3");
-                $sheet->setCellValue("G$sigRow3", $instansiSub);
-                $sheet->getStyle("G$sigRow3")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+                $sheet->mergeCells("I$sigRow3:L$sigRow3");
+                $sheet->setCellValue("I$sigRow3", $instansiSub);
+                $sheet->getStyle("I$sigRow3")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
 
                 $sigRowName = $sigRow + 7;
-                $sheet->mergeCells("G$sigRowName:J$sigRowName");
+                $sheet->mergeCells("I$sigRowName:L$sigRowName");
                 $pimpinanNama = Pengaturan::get('pimpinan_nama', 'Dr. Narsih, S.Pd., M.M.');
-                $sheet->setCellValue("G$sigRowName", $pimpinanNama);
-                $sheet->getStyle("G$sigRowName")->getFont()->setBold(true)->setUnderline(true);
-                $sheet->getStyle("G$sigRowName")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+                $sheet->setCellValue("I$sigRowName", $pimpinanNama);
+                $sheet->getStyle("I$sigRowName")->getFont()->setBold(true)->setUnderline(true);
+                $sheet->getStyle("I$sigRowName")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
 
                 $sigRowNip = $sigRow + 8;
-                $sheet->mergeCells("G$sigRowNip:J$sigRowNip");
+                $sheet->mergeCells("I$sigRowNip:L$sigRowNip");
                 $pimpinanNip = Pengaturan::get('pimpinan_nip', '197202111998032002');
-                $sheet->setCellValue("G$sigRowNip", "NIP. " . $pimpinanNip);
-                $sheet->getStyle("G$sigRowNip")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+                $sheet->setCellValue("I$sigRowNip", "NIP. " . $pimpinanNip);
+                $sheet->getStyle("I$sigRowNip")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
             },
         ];
     }

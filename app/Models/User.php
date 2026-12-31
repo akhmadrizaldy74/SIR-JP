@@ -81,7 +81,8 @@ class User extends Authenticatable
         if ($this->isGuest()) {
             return false;
         }
-        return strcasecmp($this->getActiveRole(), 'Pengajar') === 0;
+        $active = strtolower($this->getActiveRole());
+        return $active === 'pengajar' || $active === 'widyaiswara' || $this->role === 'widyaiswara';
     }
 
     public function isKepalaPusat(): bool
@@ -162,7 +163,7 @@ class User extends Authenticatable
         }
 
         if ($this->role === 'widyaiswara' || $this->role === 'pengajar') {
-            return ['Pengajar'];
+            return ['Widyaiswara'];
         }
 
         if ($this->role === 'kepala_pusat') {
@@ -214,6 +215,10 @@ class User extends Authenticatable
 
         if (in_array('Pengajar', $available)) {
             return 'Pengajar';
+        }
+
+        if (in_array('Widyaiswara', $available)) {
+            return 'Widyaiswara';
         }
 
         if (in_array('Peserta', $available)) {

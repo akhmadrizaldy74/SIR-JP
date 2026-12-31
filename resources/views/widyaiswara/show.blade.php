@@ -33,12 +33,23 @@
             <h5 class="fw-bold text-dark mb-1">{{ $widyaiswara->nama_gelar }}</h5>
             <p class="text-muted small mb-2">NIP. {{ $widyaiswara->nip ?? '-' }}</p>
             <span class="badge bg-primary px-3 py-2 rounded-pill mb-3">{{ $widyaiswara->jabatan }}</span>
-            <span class="badge bg-{{ $widyaiswara->status == 'Aktif' ? 'success' : 'secondary' }} d-block mx-auto mb-3" style="width: fit-content;">Status: {{ $widyaiswara->status }}</span>
 
             <div class="text-start border-top pt-3 small">
                 <div class="mb-2">
                     <span class="text-muted d-block">NIK:</span>
                     <strong class="text-dark">{{ $widyaiswara->nik }}</strong>
+                </div>
+                <div class="mb-2">
+                    <span class="text-muted d-block">Pangkat / Golongan Ruang:</span>
+                    <strong class="text-dark">{{ $widyaiswara->pangkat_golongan ?? '-' }}</strong>
+                </div>
+                <div class="mb-2">
+                    <span class="text-muted d-block">NPWP / PTKP:</span>
+                    <strong class="text-dark">{{ $widyaiswara->npwp ?? '-' }} / {{ $widyaiswara->ptkp ?? '-' }}</strong>
+                </div>
+                <div class="mb-2">
+                    <span class="text-muted d-block">Bank &amp; No. Rekening:</span>
+                    <strong class="text-dark">{{ $widyaiswara->nama_bank ?? '-' }} - {{ $widyaiswara->nomor_rekening ?? '-' }}</strong>
                 </div>
                 <div class="mb-2">
                     <span class="text-muted d-block">Instansi:</span>

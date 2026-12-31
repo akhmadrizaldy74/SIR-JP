@@ -13,7 +13,7 @@
 @section('content')
 <!-- Ringkasan Statistik Pengguna -->
 <div class="row g-3 mb-4">
-    <div class="col-6 col-md-3">
+    <div class="col-6 col-md">
         <div class="card border-0 shadow-sm rounded-3 p-3 bg-white h-100">
             <div class="d-flex align-items-center gap-3">
                 <div class="rounded-3 d-flex align-items-center justify-content-center" style="width: 44px; height: 44px; background-color: #EFF6FF; color: #2563EB;">
@@ -26,7 +26,7 @@
             </div>
         </div>
     </div>
-    <div class="col-6 col-md-3">
+    <div class="col-6 col-md">
         <div class="card border-0 shadow-sm rounded-3 p-3 bg-white h-100">
             <div class="d-flex align-items-center gap-3">
                 <div class="rounded-3 d-flex align-items-center justify-content-center" style="width: 44px; height: 44px; background-color: #EEF2FF; color: #4F46E5;">
@@ -39,7 +39,20 @@
             </div>
         </div>
     </div>
-    <div class="col-6 col-md-3">
+    <div class="col-6 col-md">
+        <div class="card border-0 shadow-sm rounded-3 p-3 bg-white h-100">
+            <div class="d-flex align-items-center gap-3">
+                <div class="rounded-3 d-flex align-items-center justify-content-center" style="width: 44px; height: 44px; background-color: #E0F2FE; color: #0284C7;">
+                    <i class="bi bi-person-badge-fill fs-5"></i>
+                </div>
+                <div>
+                    <div class="text-secondary small fw-medium">Widyaiswara</div>
+                    <div class="fs-4 fw-bold text-dark">{{ $countWidyaiswara ?? 0 }}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md">
         <div class="card border-0 shadow-sm rounded-3 p-3 bg-white h-100">
             <div class="d-flex align-items-center gap-3">
                 <div class="rounded-3 d-flex align-items-center justify-content-center" style="width: 44px; height: 44px; background-color: #F0FDF4; color: #16A34A;">
@@ -52,7 +65,7 @@
             </div>
         </div>
     </div>
-    <div class="col-6 col-md-3">
+    <div class="col-6 col-md">
         <div class="card border-0 shadow-sm rounded-3 p-3 bg-white h-100">
             <div class="d-flex align-items-center gap-3">
                 <div class="rounded-3 d-flex align-items-center justify-content-center" style="width: 44px; height: 44px; background-color: #FEF3C7; color: #D97706;">
@@ -99,6 +112,7 @@
             <select name="role" class="form-select form-select-sm" onchange="this.form.submit()">
                 <option value="">Semua Peran (Role)</option>
                 <option value="admin" {{ $role === 'admin' ? 'selected' : '' }}>Administrator</option>
+                <option value="widyaiswara" {{ $role === 'widyaiswara' ? 'selected' : '' }}>Widyaiswara</option>
                 <option value="kepala_pusat" {{ $role === 'kepala_pusat' ? 'selected' : '' }}>Kepala Pusat</option>
                 <option value="keuangan" {{ $role === 'keuangan' ? 'selected' : '' }}>Keuangan</option>
             </select>

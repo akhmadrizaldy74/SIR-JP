@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\User;
 use App\Models\Peserta;
+use App\Models\Widyaiswara;
 use App\Models\LogAktivitas;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -12,7 +13,7 @@ use Illuminate\Validation\Rule;
 class UserController extends Controller
 {
     public static array $availableRoles = [
-        ['Administrator', 'Kepala Pusat', 'Keuangan'],
+        ['Administrator', 'Kepala Pusat', 'Keuangan', 'Widyaiswara'],
     ];
 
     public static array $availableBidang = [
@@ -68,11 +69,11 @@ class UserController extends Controller
 
         $users = $query->latest()->paginate(15)->withQueryString();
 
-        // Hitung total per role (3 peran utama)
         $countAll = User::count();
-        $countAdmin = User::where('role', 'admin')->orWhereJsonContains('roles', 'Administrator')->count();
-        $countKeuangan = User::where('role', 'keuangan')->orWhereJsonContains('roles', 'Keuangan')->count();
+        $countAdmin = User::where('role', 'admin')->orWhere('role', 'penyelenggara')->orWhereJsonContains('roles', 'Administrator')->count();
+        $countWidyaiswara = User::where('role', 'widyaiswara')->orWhereJsonContains('roles', 'Widyaiswara')->orWhereJsonContains('roles', 'Pengajar')->count();
         $countKepalaPusat = User::where('role', 'kepala_pusat')->orWhereJsonContains('roles', 'Kepala Pusat')->count();
+        $countKeuangan = User::where('role', 'keuangan')->orWhereJsonContains('roles', 'Keuangan')->count();
 
         return view('users.index', compact(
             'users',
@@ -81,6 +82,7 @@ class UserController extends Controller
             'status',
             'countAll',
             'countAdmin',
+            'countWidyaiswara',
             'countKeuangan',
             'countKepalaPusat'
         ));
@@ -94,9 +96,10 @@ class UserController extends Controller
         $user = new User();
         $availableRoles = self::$availableRoles;
         $availableBidang = self::$availableBidang;
+        $widyaiswaras = Widyaiswara::orderBy('nama_lengkap', 'asc')->get();
         $isEdit = false;
 
-        return view('users.edit', compact('user', 'availableRoles', 'availableBidang', 'isEdit'));
+        return view('users.edit', compact('user', 'availableRoles', 'availableBidang', 'widyaiswaras', 'isEdit'));
     }
 
     /**
@@ -106,9 +109,10 @@ class UserController extends Controller
     {
         $availableRoles = self::$availableRoles;
         $availableBidang = self::$availableBidang;
+        $widyaiswaras = Widyaiswara::orderBy('nama_lengkap', 'asc')->get();
         $isEdit = true;
 
-        return view('users.edit', compact('user', 'availableRoles', 'availableBidang', 'isEdit'));
+        return view('users.edit', compact('user', 'availableRoles', 'availableBidang', 'widyaiswaras', 'isEdit'));
     }
 
     /**
@@ -134,8 +138,12 @@ class UserController extends Controller
         if (!empty($rolesInput)) {
             if (in_array('Administrator', $rolesInput) || in_array('Penyelenggara', $rolesInput)) {
                 $primaryRole = 'penyelenggara';
-            } elseif (in_array('Pengajar', $rolesInput)) {
+            } elseif (in_array('Widyaiswara', $rolesInput) || in_array('Pengajar', $rolesInput)) {
                 $primaryRole = 'widyaiswara';
+            } elseif (in_array('Kepala Pusat', $rolesInput)) {
+                $primaryRole = 'kepala_pusat';
+            } elseif (in_array('Keuangan', $rolesInput)) {
+                $primaryRole = 'keuangan';
             } elseif (in_array('Peserta', $rolesInput) || in_array('Peserta Diklat', $rolesInput)) {
                 $primaryRole = 'peserta';
             } elseif (in_array('Guest', $rolesInput)) {
@@ -176,6 +184,21 @@ class UserController extends Controller
             $user->getOrCreatePesertaProfile();
         }
 
+        // Jika peran widyaiswara, pastikan data di tabel widyaiswaras juga otomatis dibuat/tersinkronisasi
+        if ($user->role === 'widyaiswara' || in_array('Widyaiswara', $user->roles ?? [])) {
+            Widyaiswara::firstOrCreate(
+                ['email' => $user->email],
+                [
+                    'nik' => $user->nik,
+                    'nama_lengkap' => $user->name,
+                    'jabatan' => 'Widyaiswara Ahli Pertama',
+                    'instansi' => 'PPSDM Kemnaker',
+                    'nomor_telepon' => $user->phone,
+                    'status' => 'Aktif',
+                ]
+            );
+        }
+
         LogAktivitas::catat('Manajemen Pengguna', 'Tambah Pengguna Baru', "Menambahkan akun baru: {$user->name} ({$user->nik}) dengan Role: {$user->role}");
 
         return redirect()->route('users.index')->with('success', "Akun untuk {$user->name} berhasil dibuat!");
@@ -212,8 +235,12 @@ class UserController extends Controller
             $user->roles = $rolesInput;
             if (in_array('Administrator', $rolesInput) || in_array('Penyelenggara', $rolesInput)) {
                 $user->role = 'penyelenggara';
-            } elseif (in_array('Pengajar', $rolesInput)) {
+            } elseif (in_array('Widyaiswara', $rolesInput) || in_array('Pengajar', $rolesInput)) {
                 $user->role = 'widyaiswara';
+            } elseif (in_array('Kepala Pusat', $rolesInput)) {
+                $user->role = 'kepala_pusat';
+            } elseif (in_array('Keuangan', $rolesInput)) {
+                $user->role = 'keuangan';
             } elseif (in_array('Peserta', $rolesInput) || in_array('Peserta Diklat', $rolesInput)) {
                 $user->role = 'peserta';
             } elseif (in_array('Guest', $rolesInput)) {
@@ -243,6 +270,21 @@ class UserController extends Controller
         // Jika role diubah menjadi peserta, pastikan data Peserta terhubung
         if ($user->role === 'peserta' || $user->isPeserta()) {
             $user->getOrCreatePesertaProfile();
+        }
+
+        // Jika role diubah menjadi widyaiswara, pastikan data di tabel widyaiswaras terhubung
+        if ($user->role === 'widyaiswara' || in_array('Widyaiswara', $user->roles ?? [])) {
+            Widyaiswara::firstOrCreate(
+                ['email' => $user->email],
+                [
+                    'nik' => $user->nik ?: ('WI-' . strtoupper(substr(md5($user->email), 0, 10))),
+                    'nama_lengkap' => $user->name,
+                    'jabatan' => 'Widyaiswara Ahli Pertama',
+                    'instansi' => 'PPSDM Kemnaker',
+                    'nomor_telepon' => $user->phone,
+                    'status' => 'Aktif',
+                ]
+            );
         }
 
         LogAktivitas::catat('Manajemen Pengguna', 'Ubah Pengguna/Role', "Memperbarui akun {$user->name} (Role: {$user->role})");

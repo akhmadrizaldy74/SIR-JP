@@ -7,11 +7,12 @@ document.addEventListener('DOMContentLoaded', function () {
             const id = this.dataset.id;
             document.getElementById('editPenNama').value = this.dataset.nama || '';
             document.getElementById('editPenNip').value = this.dataset.nip || '';
+            const pangkatEl = document.getElementById('editPenPangkat');
+            if (pangkatEl) pangkatEl.value = this.dataset.pangkat || '';
             document.getElementById('editPenJabatan').value = this.dataset.jabatan || '';
             document.getElementById('editPenInstansi').value = this.dataset.instansi || '';
             document.getElementById('editPenTelepon').value = this.dataset.telepon || '';
             document.getElementById('editPenEmail').value = this.dataset.email || '';
-            document.getElementById('editPenStatus').value = this.dataset.status || 'Aktif';
 
             if (form) {
                 form.action = `${baseUrl}/${id}`;

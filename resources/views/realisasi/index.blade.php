@@ -75,21 +75,33 @@
                             <div class="fw-bold text-dark">{{ $r->tanggal_realisasi->format('d/m/Y') }}</div>
                             <div class="text-muted small">{{ substr($r->jam_mulai_aktual, 0, 5) }} - {{ substr($r->jam_selesai_aktual, 0, 5) }} WIB</div>
                         </td>
+                        @php
+                            $jd = $r->jadwal;
+                            $mp = $jd?->mataPelatihan;
+                            $ang = $mp?->angkatan ?? $jd?->kelasMapel?->angkatan;
+                            $pel = $ang?->pelatihan ?? $mp?->pelatihan ?? $jd?->kelasMapel?->pelatihan;
+                        @endphp
                         <td>
-                            <div class="fw-bold text-dark">{{ $r->jadwal->mataPelatihan->angkatan->pelatihan->nama_pelatihan }}</div>
-                            <span class="badge bg-light text-primary border" style="font-size: 0.7rem;">{{ $r->jadwal->mataPelatihan->angkatan->nomor_angkatan }}</span>
+                            <div class="fw-bold text-dark">{{ $pel?->nama_pelatihan ?? '-' }}</div>
+                            <span class="badge bg-light text-primary border" style="font-size: 0.7rem;">{{ $ang?->nomor_angkatan ?? 'Umum' }}</span>
                         </td>
                         <td>
-                            <div class="fw-semibold text-dark">{{ $r->jadwal->mataPelatihan->nama_mata_pelatihan }}</div>
+                            <div class="fw-semibold text-dark">{{ $mp?->nama_mata_pelatihan ?? '-' }}</div>
                             <div class="text-muted small">{{ $r->catatan ?? '-' }}</div>
                         </td>
                         <td>
                             @forelse($r->pengajarRealisasis as $pr)
+                                @php
+                                    $ketPr = (string) ($pr->keterangan ?? '');
+                                    $isTelatPr = str_contains($ketPr, 'TELAT');
+                                    $isOnTimePr = str_contains($ketPr, 'TEPAT WAKTU');
+                                @endphp
                                 <div class="small mb-1">
                                     <strong class="text-dark">{{ $pr->pengajar_nama }}</strong>
-                                    <span class="badge bg-light text-primary border ms-1">{{ $pr->jp_aktual }} JP</span>
-                                    @if($pr->jp_dibayarkan != $pr->jp_aktual)
-                                        <span class="badge bg-light text-warning border" title="JP Dibayarkan">Bayar: {{ $pr->jp_dibayarkan }} JP</span>
+                                    @if($isTelatPr)
+                                        <span class="badge bg-danger ms-1">Telat</span>
+                                    @elseif($isOnTimePr)
+                                        <span class="badge bg-success ms-1">Tepat Waktu</span>
                                     @endif
                                 </div>
                             @empty
@@ -99,21 +111,36 @@
                         <td class="text-center fw-bold text-primary fs-6">{{ $r->jp_aktual }} JP</td>
                         <td class="text-center fw-semibold text-secondary">{{ $r->jp_dibayarkan }} JP</td>
                         <td class="text-center">
-                            <span class="badge bg-{{ $r->status == 'Terlaksana' ? 'success' : 'danger' }} badge-custom">
+                            <span class="badge bg-{{ $r->status == 'Terlaksana' ? 'success' : 'danger' }} badge-custom d-block mb-1">
                                 {{ $r->status }}
                             </span>
+                            @if($r->diverifikasi_oleh)
+                                <span class="badge bg-primary-subtle text-primary" style="font-size: 0.68rem;">Disetujui Admin</span>
+                            @else
+                                <span class="badge bg-warning text-dark" style="font-size: 0.68rem;">Menunggu Verif Admin</span>
+                            @endif
                         </td>
-                        <td class="text-center">
-                            <div class="btn-group btn-group-sm" role="group">
-                                <a href="{{ route('realisasi.show', $r) }}" class="btn btn-outline-info" title="Detail Realisasi">
-                                    <i class="bi bi-eye"></i>
-                                </a>
-                                <a href="{{ route('realisasi.edit', $r) }}" class="btn btn-outline-warning" title="Edit Realisasi">
-                                    <i class="bi bi-pencil"></i>
-                                </a>
-                                <button type="button" class="btn btn-outline-danger" title="Hapus Realisasi" onclick="confirmDelete('del-real-{{ $r->id }}', 'Hapus catatan realisasi ini?')">
-                                    <i class="bi bi-trash"></i>
-                                </button>
+                        <td class="text-center" style="white-space: nowrap;">
+                            <div class="d-inline-flex align-items-center justify-content-center gap-1">
+                                @if(!$r->diverifikasi_oleh)
+                                    <form action="{{ route('realisasi.approve', $r) }}" method="POST" class="d-inline">
+                                        @csrf
+                                        <button type="submit" class="btn btn-sm btn-success fw-semibold" title="Setujui Absen Mengajar WI">
+                                            <i class="bi bi-check-lg"></i> Setujui
+                                        </button>
+                                    </form>
+                                @endif
+                                <div class="btn-group btn-group-sm" role="group">
+                                    <a href="{{ route('realisasi.show', $r) }}" class="btn btn-outline-info" title="Detail Realisasi">
+                                        <i class="bi bi-eye"></i>
+                                    </a>
+                                    <a href="{{ route('realisasi.edit', $r) }}" class="btn btn-outline-warning" title="Edit Realisasi">
+                                        <i class="bi bi-pencil"></i>
+                                    </a>
+                                    <button type="button" class="btn btn-outline-danger" title="Hapus Realisasi" onclick="confirmDelete('del-real-{{ $r->id }}', 'Hapus catatan realisasi ini?')">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </div>
                             </div>
                             <form id="del-real-{{ $r->id }}" action="{{ route('realisasi.destroy', $r) }}" method="POST" class="d-none">
                                 @csrf

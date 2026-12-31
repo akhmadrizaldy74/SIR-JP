@@ -23,20 +23,21 @@
                     @method('PUT')
 
                     <div class="row">
-                        <div class="col-md-6 mb-3">
+                        <div class="col-md-4 mb-3">
                             <label for="nik" class="form-label fw-semibold small">NIK <span class="text-danger">*</span></label>
                             <input type="text" class="form-control @error('nik') is-invalid @enderror" id="nik" name="nik" value="{{ old('nik', $narasumber->nik) }}" required>
-                            @error('nik')
-                                <div class="invalid-feedback">{{ $message }}</div>
-                            @enderror
+                            @error('nik') <div class="invalid-feedback">{{ $message }}</div> @enderror
                         </div>
 
-                        <div class="col-md-6 mb-3">
-                            <label for="instansi" class="form-label fw-semibold small">Instansi / Lembaga <span class="text-danger">*</span></label>
-                            <input type="text" class="form-control @error('instansi') is-invalid @enderror" id="instansi" name="instansi" value="{{ old('instansi', $narasumber->instansi) }}" required>
-                            @error('instansi')
-                                <div class="invalid-feedback">{{ $message }}</div>
-                            @enderror
+                        <div class="col-md-4 mb-3">
+                            <label for="nip" class="form-label fw-semibold small">NIP</label>
+                            <input type="text" class="form-control" id="nip" name="nip" value="{{ old('nip', $narasumber->nip) }}" placeholder="Opsional">
+                        </div>
+
+                        <div class="col-md-4 mb-3">
+                            <label for="pangkat_golongan" class="form-label fw-semibold small">Pangkat / Golongan Ruang <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control @error('pangkat_golongan') is-invalid @enderror" id="pangkat_golongan" name="pangkat_golongan" value="{{ old('pangkat_golongan', $narasumber->pangkat_golongan) }}" required>
+                            @error('pangkat_golongan') <div class="invalid-feedback">{{ $message }}</div> @enderror
                         </div>
                     </div>
 
@@ -49,9 +50,7 @@
                         <div class="col-md-6 mb-3">
                             <label for="nama_lengkap" class="form-label fw-semibold small">Nama Lengkap <span class="text-danger">*</span></label>
                             <input type="text" class="form-control @error('nama_lengkap') is-invalid @enderror" id="nama_lengkap" name="nama_lengkap" value="{{ old('nama_lengkap', $narasumber->nama_lengkap) }}" required>
-                            @error('nama_lengkap')
-                                <div class="invalid-feedback">{{ $message }}</div>
-                            @enderror
+                            @error('nama_lengkap') <div class="invalid-feedback">{{ $message }}</div> @enderror
                         </div>
 
                         <div class="col-md-3 mb-3">
@@ -61,28 +60,76 @@
                     </div>
 
                     <div class="row">
-                        <div class="col-md-4 mb-3">
+                        <div class="col-md-6 mb-3">
+                            <label for="jabatanSelectNs" class="form-label fw-semibold small">Jabatan Fungsional <span class="text-danger">*</span></label>
+                            @php
+                                $curJab = old('jabatan', $narasumber->jabatan ?? '');
+                                $isManualJab = $curJab !== '' && !in_array($curJab, $jabatanOptions);
+                            @endphp
+                            <select class="form-select @error('jabatan') is-invalid @enderror {{ $isManualJab ? 'd-none' : '' }}" id="jabatanSelectNs" name="{{ $isManualJab ? '' : 'jabatan' }}" {{ $isManualJab ? 'disabled' : 'required' }}>
+                                <option value="">-- Pilih Jabatan Fungsional --</option>
+                                @foreach($jabatanOptions as $jab)
+                                    <option value="{{ $jab }}" {{ $curJab == $jab ? 'selected' : '' }}>{{ $jab }}</option>
+                                @endforeach
+                                <option value="__MANUAL__">+ Ketik Manual (Jabatan Fungsional)...</option>
+                            </select>
+                            <div class="input-group {{ $isManualJab ? '' : 'd-none' }}" id="jabatanManualWrapNs">
+                                <input type="text" class="form-control @error('jabatan') is-invalid @enderror" id="jabatanManualInputNs" name="{{ $isManualJab ? 'jabatan' : '' }}" value="{{ $isManualJab ? $curJab : '' }}" placeholder="Ketik Jabatan Fungsional..." {{ $isManualJab ? 'required' : 'disabled' }}>
+                                <button type="button" class="btn btn-outline-secondary" id="jabatanBackBtnNs" title="Pilih dari Daftar">
+                                    <i class="bi bi-list-ul"></i>
+                                </button>
+                            </div>
+                            @error('jabatan') <div class="text-danger small mt-1">{{ $message }}</div> @enderror
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <label for="instansi" class="form-label fw-semibold small">Instansi / Lembaga <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control @error('instansi') is-invalid @enderror" id="instansi" name="instansi" value="{{ old('instansi', $narasumber->instansi) }}" required>
+                            @error('instansi') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-3 mb-3">
+                            <label for="npwp" class="form-label fw-semibold small">NPWP <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control @error('npwp') is-invalid @enderror" id="npwp" name="npwp" value="{{ old('npwp', $narasumber->npwp) }}" required>
+                            @error('npwp') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                        </div>
+
+                        <div class="col-md-3 mb-3">
+                            <label for="ptkp" class="form-label fw-semibold small">PTKP <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control @error('ptkp') is-invalid @enderror" id="ptkp" name="ptkp" value="{{ old('ptkp', $narasumber->ptkp) }}" required>
+                            @error('ptkp') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                        </div>
+
+                        <div class="col-md-3 mb-3">
+                            <label for="nama_bank" class="form-label fw-semibold small">Nama / Nomor Bank <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control @error('nama_bank') is-invalid @enderror" id="nama_bank" name="nama_bank" value="{{ old('nama_bank', $narasumber->nama_bank) }}" required>
+                            @error('nama_bank') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                        </div>
+
+                        <div class="col-md-3 mb-3">
+                            <label for="nomor_rekening" class="form-label fw-semibold small">Nomor Rekening <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control @error('nomor_rekening') is-invalid @enderror" id="nomor_rekening" name="nomor_rekening" value="{{ old('nomor_rekening', $narasumber->nomor_rekening) }}" required>
+                            @error('nomor_rekening') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
                             <label for="nomor_telepon" class="form-label fw-semibold small">Nomor Telepon</label>
                             <input type="text" class="form-control" id="nomor_telepon" name="nomor_telepon" value="{{ old('nomor_telepon', $narasumber->nomor_telepon) }}">
                         </div>
 
-                        <div class="col-md-5 mb-3">
-                            <label for="email" class="form-label fw-semibold small">Email</label>
+                        <div class="col-md-6 mb-3">
+                            <label for="email" class="form-label fw-semibold small">Gmail Terdaftar di SIAPkerja (Jika Ada)</label>
                             <input type="email" class="form-control" id="email" name="email" value="{{ old('email', $narasumber->email) }}">
-                        </div>
-
-                        <div class="col-md-3 mb-3">
-                            <label for="status" class="form-label fw-semibold small">Status <span class="text-danger">*</span></label>
-                            <select class="form-select" id="status" name="status" required>
-                                <option value="Aktif" {{ old('status', $narasumber->status) == 'Aktif' ? 'selected' : '' }}>Aktif</option>
-                                <option value="Nonaktif" {{ old('status', $narasumber->status) == 'Nonaktif' ? 'selected' : '' }}>Nonaktif</option>
-                            </select>
                         </div>
                     </div>
 
                     <div class="mb-4">
                         <label for="keterangan" class="form-label fw-semibold small">Bidang Kepakaran / Keterangan</label>
-                        <textarea class="form-control" id="keterangan" name="keterangan" rows="3">{{ old('keterangan', $narasumber->keterangan) }}</textarea>
+                        <textarea class="form-control" id="keterangan" name="keterangan" rows="2">{{ old('keterangan', $narasumber->keterangan) }}</textarea>
                     </div>
 
                     <div class="d-flex justify-content-between">
@@ -99,3 +146,25 @@
     </div>
 </div>
 @endsection
+
+@push('scripts')
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const sel = document.getElementById('jabatanSelectNs');
+    const wrap = document.getElementById('jabatanManualWrapNs');
+    const inp = document.getElementById('jabatanManualInputNs');
+    const backBtn = document.getElementById('jabatanBackBtnNs');
+
+    sel?.addEventListener('change', function() {
+        if (this.value === '__MANUAL__') {
+            sel.classList.add('d-none'); sel.disabled = true; sel.removeAttribute('name'); sel.required = false;
+            wrap.classList.remove('d-none'); inp.disabled = false; inp.name = 'jabatan'; inp.required = true; inp.focus();
+        }
+    });
+    backBtn?.addEventListener('click', function() {
+        wrap.classList.add('d-none'); inp.disabled = true; inp.removeAttribute('name'); inp.required = false;
+        sel.classList.remove('d-none'); sel.disabled = false; sel.name = 'jabatan'; sel.required = true; sel.value = '';
+    });
+});
+</script>
+@endpush

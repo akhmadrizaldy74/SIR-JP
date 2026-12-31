@@ -1,0 +1,17 @@
+/SIR-JP
+/node_modules
+/public/storage
+/bootstrap/cache/*.php
+/storage/logs/*
+/storage/framework/cache/*
+/storage/framework/sessions/*
+/storage/framework/views/*
+/tests
+/.git
+/.env
+/.env.*
+!/.env.example
+/*.sql
+/*.zip
+/check_test_data.php
+/clean_test_users.php

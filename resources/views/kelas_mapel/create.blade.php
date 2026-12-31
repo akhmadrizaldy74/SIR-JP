@@ -280,6 +280,7 @@
                                         <option value="">-- Pilih --</option>
                                         <option value="widyaiswara">widyaiswara</option>
                                         <option value="narasumber">narasumber</option>
+                                        <option value="fasilitator">fasilitator</option>
                                         <option value="coach">coach</option>
                                         <option value="mentor">mentor</option>
                                         <option value="evaluator">evaluator</option>

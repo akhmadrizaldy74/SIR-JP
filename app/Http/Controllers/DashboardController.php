@@ -40,6 +40,12 @@ class DashboardController extends Controller
             return redirect()->route('rekapitulasi.index');
         }
 
+        // Jika pengguna adalah Widyaiswara, langsung arahkan ke workspace Widyaiswara
+        if (auth()->check() && (auth()->user()->role === 'widyaiswara' || auth()->user()->isPengajar())) {
+            session()->reflash();
+            return redirect()->route('portal-wi.index');
+        }
+
         // Jika pengguna dalam mode aktif 'peserta', arahkan ke dashboard portal peserta
         if (auth()->check()) {
             $activeRole = auth()->user()->getActiveRole();

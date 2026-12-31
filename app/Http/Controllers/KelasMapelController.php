@@ -14,6 +14,13 @@ use App\Models\Peserta;
 use App\Models\Jadwal;
 use App\Models\PenugasanPengajar;
 use App\Models\RealisasiPengajar;
+use App\Models\JenisPelatihan;
+use App\Models\Pengaturan;
+use App\Models\LogAktivitas;
+use App\Exports\KelasMapelTemplateExport;
+use Maatwebsite\Excel\Facades\Excel;
+use PhpOffice\PhpSpreadsheet\IOFactory;
+use Illuminate\Support\Str;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Http\Request;
 
@@ -142,7 +149,7 @@ class KelasMapelController extends Controller
                     . ($jam ? ' (' . $jam . ')' : '')
                 );
 
-                KelasMapelPengajar::create([
+                $kmp = KelasMapelPengajar::create([
                     'kelas_mapel_id' => $kelasMapel->id,
                     'pengajar_type' => $modelClass,
                     'pengajar_id' => $id,
@@ -154,6 +161,8 @@ class KelasMapelController extends Controller
                     'peran' => $pItem['peran'] ?? 'widyaiswara',
                     'kelompok' => $pItem['kelompok'] ?? null,
                 ]);
+
+                $this->syncPengajarToJadwal($kelasMapel, $kmp);
             }
         }
 
@@ -254,6 +263,11 @@ class KelasMapelController extends Controller
         }
 
         $kelasMapel->update($validated);
+        $kelasMapel->refresh();
+
+        foreach ($kelasMapel->pengajars as $kmp) {
+            $this->syncPengajarToJadwal($kelasMapel, $kmp);
+        }
 
         return redirect()->route('kelas-mapel.show', ['kelas_mapel' => $kelasMapel->id, 'tab' => 'detail'])
             ->with('success', 'Detail Kelas berhasil diperbarui !');
@@ -307,7 +321,7 @@ class KelasMapelController extends Controller
             'tanggal_mulai' => 'nullable|date',
             'tanggal_selesai' => 'nullable|date|after_or_equal:tanggal_mulai',
             'jam' => 'nullable|string|max:50',
-            'peran' => 'required|in:widyaiswara,narasumber,coach,mentor,evaluator',
+            'peran' => 'required|in:widyaiswara,narasumber,fasilitator,coach,mentor,evaluator',
             'kelompok' => 'nullable|string|max:100',
         ]);
 
@@ -326,7 +340,7 @@ class KelasMapelController extends Controller
             $jadwalKet = trim(($kelasMapel->hari ?? '') . ' ' . ($kelasMapel->jam_mulai ?? '') . '-' . ($kelasMapel->jam_selesai ?? ''));
         }
 
-        KelasMapelPengajar::create([
+        $kmp = KelasMapelPengajar::create([
             'kelas_mapel_id' => $kelasMapel->id,
             'pengajar_type' => $modelClass,
             'pengajar_id' => $id,
@@ -339,22 +353,93 @@ class KelasMapelController extends Controller
             'kelompok' => $validated['kelompok'] ?? null,
         ]);
 
-        // Otomatis sinkronkan ke Penugasan Pengajar SIR-JP jika mata pelatihan ada
-        if ($kelasMapel->mata_pelatihan_id) {
-            $isWi = ($type === 'Widyaiswara');
-            PenugasanPengajar::firstOrCreate([
-                'mata_pelatihan_id' => $kelasMapel->mata_pelatihan_id,
-                'jenis_pengajar' => $type,
-                'widyaiswara_id' => $isWi ? $id : null,
-                'narasumber_id' => $isWi ? null : $id,
-            ], [
-                'peran' => 'Pengampu Utama',
-                'keterangan' => 'Penugasan terintegrasi KCLC Kelas ' . $kelasMapel->nama_kelas . ' (' . ucfirst($validated['peran']) . ')',
-            ]);
-        }
+        $this->syncPengajarToJadwal($kelasMapel, $kmp);
 
         return redirect()->route('kelas-mapel.show', ['kelas_mapel' => $kelasMapel->id, 'tab' => 'pengajar'])
-            ->with('success', 'Pengajar berhasil ditambahkan ke kelas ini !');
+            ->with('success', 'Pengajar berhasil ditambahkan dan otomatis tersinkron ke Jadwal Mengajar WI!');
+    }
+
+    /**
+     * Otomatis sinkronkan penugasan pengajar pada KelasMapel menjadi entri Jadwal
+     * agar langsung tampil pada Kalender Jadwal Admin dan Absen Mengajar Widyaiswara.
+     */
+    protected function syncPengajarToJadwal(KelasMapel $kelasMapel, KelasMapelPengajar $kmp): void
+    {
+        $mapelId = $kelasMapel->mata_pelatihan_id
+            ?? MataPelatihan::where('angkatan_id', $kelasMapel->angkatan_id)->value('id')
+            ?? MataPelatihan::where('pelatihan_id', $kelasMapel->pelatihan_id)->value('id');
+
+        if (!$mapelId) {
+            return;
+        }
+
+        $isWi = ($kmp->pengajar_type === Widyaiswara::class);
+        $penugasan = PenugasanPengajar::firstOrCreate([
+            'mata_pelatihan_id' => $mapelId,
+            'jenis_pengajar' => $isWi ? 'Widyaiswara' : 'Narasumber',
+            'widyaiswara_id' => $isWi ? $kmp->pengajar_id : null,
+            'narasumber_id' => $isWi ? null : $kmp->pengajar_id,
+        ], [
+            'peran' => 'Pengampu Utama',
+            'keterangan' => 'Penugasan terintegrasi KCLC Kelas ' . $kelasMapel->nama_kelas . ' (' . ucfirst($kmp->peran ?? 'widyaiswara') . ')',
+        ]);
+
+        $startDate = $kmp->tanggal_mulai ?? $kelasMapel->tanggal_mulai;
+        if (!$startDate) {
+            return;
+        }
+        $endDate = $kmp->tanggal_selesai ?? $kelasMapel->tanggal_selesai ?? $startDate;
+
+        $start = \Carbon\Carbon::parse($startDate)->startOfDay();
+        $end = \Carbon\Carbon::parse($endDate)->startOfDay();
+        if ($end->lt($start)) {
+            $end = $start->copy();
+        }
+        if ($start->diffInDays($end) > 30) {
+            $end = $start->copy()->addDays(30);
+        }
+
+        $jamMulai = $kelasMapel->jam_mulai ?? '08:00:00';
+        $jamSelesai = $kelasMapel->jam_selesai ?? '12:00:00';
+        if (!empty($kmp->jam) && str_contains($kmp->jam, '-')) {
+            [$jm1, $jm2] = array_map('trim', explode('-', $kmp->jam, 2));
+            if (preg_match('/^\d{2}:\d{2}/', $jm1)) {
+                $jamMulai = strlen($jm1) === 5 ? $jm1 . ':00' : $jm1;
+            }
+            if (preg_match('/^\d{2}:\d{2}/', $jm2)) {
+                $jamSelesai = strlen($jm2) === 5 ? $jm2 . ':00' : $jm2;
+            }
+        }
+
+        $ruanganNama = $kelasMapel->ruangan?->nama_ruangan ?? 'Ruang Kelas';
+        $metode = $kelasMapel->metode_pembelajaran === 'Klasikal' ? 'Tatap Muka / Klasikal' : 'Daring / Online';
+        $jp = (float) ($kmp->jp > 0 ? $kmp->jp : ($kelasMapel->jp > 0 ? $kelasMapel->jp : 4));
+
+        for ($d = $start->copy(); $d->lte($end); $d->addDay()) {
+            $tglStr = $d->format('Y-m-d');
+            $existing = Jadwal::where('kelas_mapel_id', $kelasMapel->id)
+                ->where('penugasan_pengajar_id', $penugasan->id)
+                ->whereDate('tanggal', $tglStr)
+                ->first();
+
+            if (!$existing) {
+                $sesiCount = Jadwal::where('mata_pelatihan_id', $mapelId)->count();
+                Jadwal::create([
+                    'mata_pelatihan_id' => $mapelId,
+                    'kelas_mapel_id' => $kelasMapel->id,
+                    'penugasan_pengajar_id' => $penugasan->id,
+                    'tanggal' => $tglStr,
+                    'jam_mulai' => $jamMulai,
+                    'jam_selesai' => $jamSelesai,
+                    'sesi_ke' => $sesiCount + 1,
+                    'jp_rencana' => $jp,
+                    'ruangan' => $ruanganNama,
+                    'metode' => $metode,
+                    'status' => 'Terjadwal',
+                    'keterangan' => 'Jadwal Kelas ' . $kelasMapel->nama_kelas,
+                ]);
+            }
+        }
     }
 
     public function updatePenyelenggara(Request $request, KelasMapel $kelasMapel)
@@ -500,5 +585,221 @@ class KelasMapelController extends Controller
 
         return redirect()->route('kelas-mapel.show', ['kelas_mapel' => $kelasMapel->id, 'tab' => 'pengajar'])
             ->with('success', 'Pengajar berhasil dihapus dari kelas ini !');
+    }
+
+    public function downloadTemplate()
+    {
+        return Excel::download(new KelasMapelTemplateExport(), 'Template_Import_Kelas_Pengajar.xlsx');
+    }
+
+    public function import(Request $request)
+    {
+        $request->validate([
+            'file' => ['required', 'file', 'mimes:xlsx,xls,csv', 'max:5120'],
+        ], [
+            'file.required' => 'Pilih berkas Excel terlebih dahulu.',
+            'file.mimes' => 'Format berkas harus berupa Excel (.xlsx, .xls) atau CSV.',
+        ]);
+
+        $spreadsheet = IOFactory::load($request->file('file')->getRealPath());
+        $sheet = $spreadsheet->getActiveSheet();
+        $highestRow = $sheet->getHighestDataRow();
+
+        $importedCount = 0;
+        $defaultKategori = JenisPelatihan::where('status', true)->value('nama_jenis') ?? 'Pelatihan Teknis';
+        $defaultPenyelenggara = Pengaturan::get('instansi_nama', 'PPSDM');
+
+        $lastPelatihan = null;
+        $lastAngkatan = null;
+        $lastMapel = null;
+        $lastNamaKelas = null;
+
+        DB::transaction(function () use (
+            $sheet,
+            $highestRow,
+            &$importedCount,
+            &$lastPelatihan,
+            &$lastAngkatan,
+            &$lastMapel,
+            &$lastNamaKelas,
+            $defaultKategori,
+            $defaultPenyelenggara
+        ) {
+            for ($row = 2; $row <= $highestRow; $row++) {
+                $pelNama = trim((string) $sheet->getCell("A{$row}")->getFormattedValue());
+                $angNama = trim((string) $sheet->getCell("B{$row}")->getFormattedValue());
+                $mapelNama = trim((string) $sheet->getCell("C{$row}")->getFormattedValue());
+                $kelasNama = trim((string) $sheet->getCell("D{$row}")->getFormattedValue());
+                $jpVal = trim((string) $sheet->getCell("E{$row}")->getFormattedValue());
+                $kurikulum = trim((string) $sheet->getCell("F{$row}")->getFormattedValue()) ?: date('Y');
+                $tglMulaiRaw = trim((string) $sheet->getCell("G{$row}")->getFormattedValue());
+                $tglSelesaiRaw = trim((string) $sheet->getCell("H{$row}")->getFormattedValue());
+                $jamVal = trim((string) $sheet->getCell("I{$row}")->getFormattedValue());
+                $ruanganNama = trim((string) $sheet->getCell("J{$row}")->getFormattedValue());
+                $penyelenggaraNama = trim((string) $sheet->getCell("K{$row}")->getFormattedValue());
+                $pengajarNama = trim((string) $sheet->getCell("L{$row}")->getFormattedValue());
+                $peran = strtolower(trim((string) $sheet->getCell("M{$row}")->getFormattedValue())) ?: 'fasilitator';
+
+                if ($pelNama === '' && $angNama === '' && $mapelNama === '' && $kelasNama === '' && $pengajarNama === '') {
+                    continue;
+                }
+
+                if ($pelNama !== '') $lastPelatihan = $pelNama;
+                if ($angNama !== '') $lastAngkatan = $angNama;
+                if ($mapelNama !== '') $lastMapel = $mapelNama;
+                if ($kelasNama !== '') $lastNamaKelas = $kelasNama;
+
+                if (!$lastPelatihan || !$lastNamaKelas) {
+                    continue;
+                }
+
+                $tglMulai = $tglMulaiRaw ? date('Y-m-d', strtotime($tglMulaiRaw)) : now()->toDateString();
+                $tglSelesai = $tglSelesaiRaw ? date('Y-m-d', strtotime($tglSelesaiRaw)) : $tglMulai;
+                $jp = is_numeric($jpVal) && (float) $jpVal > 0 ? (float) $jpVal : 4.0;
+
+                $pelatihan = Pelatihan::whereRaw('LOWER(nama_pelatihan) = ?', [mb_strtolower($lastPelatihan)])->first();
+                if (!$pelatihan) {
+                    $pelatihan = Pelatihan::create([
+                        'kode_pelatihan' => 'PEL-' . strtoupper(Str::random(6)),
+                        'nama_pelatihan' => $lastPelatihan,
+                        'kategori' => $defaultKategori,
+                        'penyelenggara' => $penyelenggaraNama ?: $defaultPenyelenggara,
+                        'tanggal_mulai' => $tglMulai,
+                        'tanggal_selesai' => $tglSelesai,
+                        'status' => 'Berjalan',
+                    ]);
+                }
+
+                $angkatan = Angkatan::where('pelatihan_id', $pelatihan->id)
+                    ->whereRaw('LOWER(nomor_angkatan) = ?', [mb_strtolower($lastAngkatan ?: 'Angkatan I')])
+                    ->first();
+                if (!$angkatan) {
+                    $angkatan = Angkatan::create([
+                        'pelatihan_id' => $pelatihan->id,
+                        'nomor_angkatan' => $lastAngkatan ?: 'Angkatan I',
+                        'tanggal_mulai' => $tglMulai,
+                        'tanggal_selesai' => $tglSelesai,
+                        'status' => 'Berjalan',
+                    ]);
+                }
+
+                $mataPelatihan = null;
+                if ($lastMapel) {
+                    $mataPelatihan = MataPelatihan::where('pelatihan_id', $pelatihan->id)
+                        ->whereRaw('LOWER(nama_mata_pelatihan) = ?', [mb_strtolower($lastMapel)])
+                        ->first();
+                    if (!$mataPelatihan) {
+                        $mataPelatihan = MataPelatihan::create([
+                            'pelatihan_id' => $pelatihan->id,
+                            'angkatan_id' => $angkatan->id,
+                            'nama_mata_pelatihan' => $lastMapel,
+                            'rencana_jp' => $jp,
+                            'tahun_kurikulum' => $kurikulum,
+                        ]);
+                    }
+                }
+
+                $ruanganId = null;
+                if ($ruanganNama !== '') {
+                    $ruangan = Ruangan::firstOrCreate(
+                        ['nama_ruangan' => $ruanganNama],
+                        ['kapasitas' => 40, 'is_aktif' => true]
+                    );
+                    $ruanganId = $ruangan->id;
+                }
+
+                $kelasMapel = KelasMapel::firstOrCreate(
+                    [
+                        'pelatihan_id' => $pelatihan->id,
+                        'angkatan_id' => $angkatan->id,
+                        'nama_kelas' => $lastNamaKelas,
+                    ],
+                    [
+                        'mata_pelatihan_id' => $mataPelatihan?->id,
+                        'ruangan_id' => $ruanganId,
+                        'kapasitas' => 40,
+                        'kurikulum' => $kurikulum,
+                        'tanggal_mulai' => $tglMulai,
+                        'tanggal_selesai' => $tglSelesai,
+                        'jp' => $jp,
+                        'penyelenggara_nama' => $penyelenggaraNama ?: null,
+                        'metode_pembelajaran' => 'Synchronous',
+                    ]
+                );
+
+                // Kaitkan Pengajar hingga level KelasMapelPengajar & PenugasanPengajar
+                if ($pengajarNama !== '') {
+                    $wi = Widyaiswara::whereRaw('LOWER(nama_lengkap) LIKE ?', ['%' . mb_strtolower($pengajarNama) . '%'])->first();
+                    $pengajarType = null;
+                    $pengajarId = null;
+
+                    if ($wi) {
+                        $pengajarType = Widyaiswara::class;
+                        $pengajarId = $wi->id;
+                    } else {
+                        $ns = Narasumber::whereRaw('LOWER(nama_lengkap) LIKE ?', ['%' . mb_strtolower($pengajarNama) . '%'])->first();
+                        if (!$ns) {
+                            $ns = Narasumber::create([
+                                'nik' => 'NS-' . strtoupper(Str::random(10)),
+                                'nama_lengkap' => $pengajarNama,
+                                'instansi' => $penyelenggaraNama ?: $defaultPenyelenggara,
+                                'status' => 'Aktif',
+                            ]);
+                        }
+                        $pengajarType = Narasumber::class;
+                        $pengajarId = $ns->id;
+                    }
+
+                    $allowedPeran = ['widyaiswara', 'narasumber', 'fasilitator', 'coach', 'mentor', 'evaluator'];
+                    if (!in_array($peran, $allowedPeran)) {
+                        $peran = 'fasilitator';
+                    }
+
+                    $kmpImported = KelasMapelPengajar::firstOrCreate(
+                        [
+                            'kelas_mapel_id' => $kelasMapel->id,
+                            'pengajar_type' => $pengajarType,
+                            'pengajar_id' => $pengajarId,
+                        ],
+                        [
+                            'jp' => $jp,
+                            'tanggal_mulai' => $tglMulai,
+                            'tanggal_selesai' => $tglSelesai,
+                            'jam' => $jamVal ?: null,
+                            'peran' => $peran,
+                        ]
+                    );
+
+                    $this->syncPengajarToJadwal($kelasMapel, $kmpImported);
+
+                    if ($mataPelatihan) {
+                        $isWi = ($pengajarType === Widyaiswara::class);
+                        PenugasanPengajar::firstOrCreate(
+                            [
+                                'mata_pelatihan_id' => $mataPelatihan->id,
+                                'jenis_pengajar' => $isWi ? 'Widyaiswara' : 'Narasumber',
+                                'widyaiswara_id' => $isWi ? $pengajarId : null,
+                                'narasumber_id' => $isWi ? null : $pengajarId,
+                            ],
+                            [
+                                'peran' => ucfirst($peran),
+                                'keterangan' => 'Import Excel Kelas ' . $kelasMapel->nama_kelas,
+                            ]
+                        );
+                    }
+                }
+
+                $importedCount++;
+            }
+        });
+
+        if ($importedCount === 0) {
+            return back()->with('error', 'Tidak ada baris valid yang diimpor. Periksa kembali format file Excel.');
+        }
+
+        LogAktivitas::catat('Kelas Mapel', 'Import Excel', "Mengimpor {$importedCount} baris data Kelas & Pengajar dari Excel.");
+
+        return redirect()->route('kelas-mapel.index')
+            ->with('success', "Berhasil mengimpor {$importedCount} data kelas & pengajar dari Excel!");
     }
 }

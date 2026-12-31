@@ -21,14 +21,20 @@
             <div class="p-4">
                 <div class="card border-0 bg-light p-3 mb-4 rounded-3">
                     <div class="row g-2">
+                        @php
+                            $jd = $realisasi->jadwal;
+                            $mp = $jd?->mataPelatihan;
+                            $ang = $mp?->angkatan ?? $jd?->kelasMapel?->angkatan;
+                            $pel = $ang?->pelatihan ?? $mp?->pelatihan ?? $jd?->kelasMapel?->pelatihan;
+                        @endphp
                         <div class="col-md-4">
                             <span class="text-muted small d-block">Program Pelatihan:</span>
-                            <strong class="text-dark">{{ $realisasi->jadwal->mataPelatihan->angkatan->pelatihan->nama_pelatihan }}</strong>
-                            <div class="text-muted small">{{ $realisasi->jadwal->mataPelatihan->angkatan->nomor_angkatan }}</div>
+                            <strong class="text-dark">{{ $pel?->nama_pelatihan ?? '-' }}</strong>
+                            <div class="text-muted small">{{ $ang?->nomor_angkatan ?? 'Umum' }}</div>
                         </div>
                         <div class="col-md-4">
                             <span class="text-muted small d-block">Mata Pelatihan:</span>
-                            <strong class="text-dark">{{ $realisasi->jadwal->mataPelatihan->nama_mata_pelatihan }}</strong>
+                            <strong class="text-dark">{{ $mp?->nama_mata_pelatihan ?? '-' }}</strong>
                         </div>
                         <div class="col-md-4">
                             <span class="text-muted small d-block">Diverifikasi Oleh:</span>

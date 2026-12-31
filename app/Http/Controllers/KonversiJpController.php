@@ -51,6 +51,7 @@ class KonversiJpController extends Controller
         $widyaiswaras = Widyaiswara::where('status', 'Aktif')->orderBy('nama_lengkap', 'asc')->get();
 
         $kategoriOptions = [
+            'Bahan Ajar',
             'Penyusunan Modul',
             'Karya Tulis Ilmiah',
             'Bimbingan / Mentoring',
@@ -67,6 +68,7 @@ class KonversiJpController extends Controller
     {
         $widyaiswaras = Widyaiswara::where('status', 'Aktif')->orderBy('nama_lengkap', 'asc')->get();
         $kategoriOptions = [
+            'Bahan Ajar',
             'Penyusunan Modul',
             'Karya Tulis Ilmiah',
             'Bimbingan / Mentoring',
@@ -114,6 +116,7 @@ class KonversiJpController extends Controller
     {
         $widyaiswaras = Widyaiswara::where('status', 'Aktif')->orderBy('nama_lengkap', 'asc')->get();
         $kategoriOptions = [
+            'Bahan Ajar',
             'Penyusunan Modul',
             'Karya Tulis Ilmiah',
             'Bimbingan / Mentoring',

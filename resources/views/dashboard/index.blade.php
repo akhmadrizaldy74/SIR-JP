@@ -294,6 +294,106 @@
         </div>
     </div>
 
+    <!-- ALUR TAHAPAN OPERASIONAL ADMIN SIR-JP -->
+    @php
+        $pendingKonversiCount = \App\Models\KonversiJp::where('status_validasi', 'Menunggu')->count();
+        $pendingSanggahanAdmin = \App\Models\SanggahanJp::where('status', 'Menunggu Admin')->count();
+        $forwardedSanggahanKapus = \App\Models\SanggahanJp::where('status', 'Diteruskan ke Kapus')->count();
+        $readyNotifySanggahanWi = \App\Models\SanggahanJp::whereIn('status', ['Disetujui Kapus', 'Ditolak Kapus'])->count();
+        $pendingSanggahanCount = $pendingSanggahanAdmin + $readyNotifySanggahanWi;
+        $absenWiCount = \App\Models\RealisasiPengajar::where('jenis_pengajar', 'Widyaiswara')->where('keterangan', 'like', 'Absen WI%')->count();
+        $verifKapusApproved = \App\Models\RekapVerifikasi::where('bulan', $bulan)->where('tahun', $tahun)->where('status', 'Disetujui')->count();
+        $paidKeuanganCount = \App\Models\RekapVerifikasi::where('bulan', $bulan)->where('tahun', $tahun)->where('status_pembayaran', 'Sudah Dibayarkan')->count();
+    @endphp
+    <div class="card border-0 shadow-sm rounded-4 bg-white mb-4 overflow-hidden">
+        <div class="card-header bg-white border-bottom px-4 py-3 d-flex justify-content-between align-items-center">
+            <h6 class="fw-bold text-dark mb-0">
+                <i class="bi bi-signpost-split-fill text-primary me-2"></i>Alur Tahapan &amp; Pusat Kendali Admin (WI &harr; Admin &harr; Kapus &harr; Keuangan)
+            </h6>
+            <span class="badge bg-primary-subtle text-primary">Klik tahapan untuk langsung menuju menu</span>
+        </div>
+        <div class="card-body p-3">
+            <div class="row g-3 row-cols-1 row-cols-md-3 row-cols-xl-5 mb-3">
+                <div class="col">
+                    <a href="{{ route('widyaiswara.index') }}" class="text-decoration-none d-block h-100 p-3 rounded-3 border bg-light bg-opacity-50 hover-shadow">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="badge bg-primary rounded-pill">Tahap 1</span>
+                            <i class="bi bi-database-fill text-primary"></i>
+                        </div>
+                        <div class="fw-bold text-dark small mb-1">Master Data</div>
+                        <div class="text-muted" style="font-size: 0.75rem;">Lengkapi Data WI, Narasumber, Penyelenggara &amp; Kurikulum.</div>
+                    </a>
+                </div>
+                <div class="col">
+                    <a href="{{ route('kelas-mapel.index') }}" class="text-decoration-none d-block h-100 p-3 rounded-3 border bg-light bg-opacity-50 hover-shadow">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="badge rounded-pill" style="background-color:#4F46E5;">Tahap 2</span>
+                            <i class="bi bi-file-earmark-spreadsheet-fill" style="color:#4F46E5;"></i>
+                        </div>
+                        <div class="fw-bold text-dark small mb-1">Kelas &amp; Learning Journey</div>
+                        <div class="text-muted" style="font-size: 0.75rem;">Input/Import Excel s.d Pengajar, cek Jadwal &amp; Lemari Arsip GDrive.</div>
+                    </a>
+                </div>
+                <div class="col">
+                    <a href="{{ route('realisasi.index') }}" class="text-decoration-none d-block h-100 p-3 rounded-3 border bg-light bg-opacity-50 hover-shadow">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="badge bg-success rounded-pill">Tahap 3</span>
+                            <span class="badge bg-success-subtle text-success">{{ $absenWiCount }} Absen WI</span>
+                        </div>
+                        <div class="fw-bold text-dark small mb-1">Jadwal &amp; Absensi WI</div>
+                        <div class="text-muted" style="font-size: 0.75rem;">Pantau absen mengajar WI &amp; bahan ajar yang masuk ke Admin.</div>
+                    </a>
+                </div>
+                <div class="col">
+                    <a href="{{ route('sanggahan.index') }}" class="text-decoration-none d-block h-100 p-3 rounded-3 border bg-light bg-opacity-50 hover-shadow">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="badge bg-warning text-dark rounded-pill">Tahap 4</span>
+                            @if(($pendingKonversiCount + $pendingSanggahanCount) > 0)
+                                <span class="badge bg-danger rounded-pill">{{ $pendingKonversiCount + $pendingSanggahanCount }} Pending</span>
+                            @else
+                                <i class="bi bi-patch-check-fill text-warning"></i>
+                            @endif
+                        </div>
+                        <div class="fw-bold text-dark small mb-1">Verifikasi &amp; Sanggahan</div>
+                        <div class="text-muted" style="font-size: 0.75rem;">Admin verif &rarr; Teruskan ke Kapus &rarr; Beritahu WI.</div>
+                    </a>
+                </div>
+                <div class="col">
+                    <a href="{{ route('rekapitulasi.index') }}" class="text-decoration-none d-block h-100 p-3 rounded-3 border bg-light bg-opacity-50 hover-shadow">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="badge bg-dark rounded-pill">Tahap 5</span>
+                            <i class="bi bi-bar-chart-line-fill text-dark"></i>
+                        </div>
+                        <div class="fw-bold text-dark small mb-1">Rekap, Kapus &amp; Keuangan</div>
+                        <div class="text-muted" style="font-size: 0.75rem;">Verif Kapus, Status Bayar Keuangan, Grafik Tahunan &amp; Excel/PDF.</div>
+                    </a>
+                </div>
+            </div>
+
+            <!-- Bar Ringkasan Keterhubungan Data Terpusat di Admin -->
+            <div class="row g-2 pt-2 border-top small">
+                <div class="col-md-4">
+                    <div class="p-2 px-3 rounded-3 bg-primary bg-opacity-10 d-flex justify-content-between align-items-center">
+                        <span class="fw-semibold text-dark"><i class="bi bi-arrow-down-circle text-primary me-1"></i> Masuk dari WI (Konversi &amp; Sanggahan)</span>
+                        <span class="fw-bold text-primary">{{ $pendingKonversiCount }} Konv &bull; {{ $pendingSanggahanAdmin }} Sang</span>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="p-2 px-3 rounded-3 bg-warning bg-opacity-10 d-flex justify-content-between align-items-center">
+                        <span class="fw-semibold text-dark"><i class="bi bi-arrow-left-right text-warning me-1"></i> Di Kepala Pusat (Menunggu/Putus)</span>
+                        <span class="fw-bold text-dark">{{ $forwardedSanggahanKapus }} di Kapus &bull; {{ $readyNotifySanggahanWi }} Siap Info</span>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="p-2 px-3 rounded-3 bg-success bg-opacity-10 d-flex justify-content-between align-items-center">
+                        <span class="fw-semibold text-dark"><i class="bi bi-cash-coin text-success me-1"></i> Keuangan ({{ $namaBulan }})</span>
+                        <span class="fw-bold text-success">{{ $verifKapusApproved }} Disetujui &bull; {{ $paidKeuanganCount }} Dibayar</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- Section 1: Knowledge Management System Sesuai Gambar 1 -->
     <div class="mb-3">
         <h5 class="fw-bold text-dark mb-1" style="font-size: 1.05rem; text-decoration: underline; text-underline-offset: 4px; text-decoration-color: #0284C7;">Knowledge Management System</h5>

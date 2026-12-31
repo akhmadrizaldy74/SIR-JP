@@ -11,6 +11,8 @@ use App\Models\Tugas;
 use App\Models\Jadwal;
 use App\Models\RekapVerifikasi;
 use App\Models\KonversiJp;
+use App\Models\SanggahanJp;
+use App\Models\RealisasiPengajar;
 use Carbon\Carbon;
 
 class NotificationService
@@ -52,6 +54,11 @@ class NotificationService
         // 3b. Role: KEUANGAN (Notifikasi hasil verifikasi JP oleh Kepala Pusat)
         if ($user->isKeuangan() || $activeRole === 'keuangan') {
             return $this->getKeuanganNotifications($user);
+        }
+
+        // 3c. Role: KEPALA PUSAT (Sanggahan JP yang diteruskan ke Kapus)
+        if ($user->isKepalaPusat() || $activeRole === 'kepala pusat') {
+            return $this->getKepalaPusatNotifications($user);
         }
 
         // 4. Role: ADMINISTRATOR / PENYELENGGARA
@@ -219,6 +226,158 @@ class NotificationService
             // Fail-safe jika tabel hybrid attendance belum terisi
         }
 
+        // C. Sanggahan JP Masuk / Diputus Kapus & Konversi Bahan Ajar Menunggu
+        try {
+            $sanggahans = SanggahanJp::with('widyaiswara')
+                ->whereIn('status', ['Menunggu Admin', 'Disetujui Kapus', 'Ditolak Kapus'])
+                ->latest()
+                ->take(5)
+                ->get();
+
+            foreach ($sanggahans as $sg) {
+                $isFromKapus = in_array($sg->status, ['Disetujui Kapus', 'Ditolak Kapus']);
+                $notifications[] = [
+                    'id' => 'admin_sanggah_' . $sg->id . '_' . str_replace(' ', '_', $sg->status),
+                    'title' => $isFromKapus ? "Keputusan Kapus: {$sg->status}" : 'Sanggahan JP Baru dari WI',
+                    'message' => ($sg->widyaiswara?->nama_gelar ?? 'Widyaiswara') . ($isFromKapus ? ' siap diberitahukan.' : " mengusulkan {$sg->jp_usulan} JP."),
+                    'url' => route('sanggahan.index'),
+                    'time_formatted' => $this->formatDiffForHumans($sg->updated_at),
+                    'created_at' => $sg->updated_at,
+                    'icon' => 'bi-chat-square-text-fill',
+                    'bg_color' => $isFromKapus ? '#DCFCE7' : '#FEF3C7',
+                    'text_color' => $isFromKapus ? '#15803D' : '#B45309',
+                    'badge' => 'Sanggahan',
+                ];
+            }
+
+            $konversiPending = KonversiJp::with('widyaiswara')
+                ->where('status_validasi', 'Menunggu')
+                ->latest()
+                ->take(5)
+                ->get();
+
+            foreach ($konversiPending as $kv) {
+                $notifications[] = [
+                    'id' => 'admin_konv_' . $kv->id,
+                    'title' => 'Konversi Bahan Ajar Menunggu Verifikasi',
+                    'message' => ($kv->widyaiswara?->nama_gelar ?? 'Widyaiswara') . " mengunggah \"{$kv->nama_kegiatan}\" ({$kv->jumlah_jp} JP).",
+                    'url' => route('konversi.index'),
+                    'time_formatted' => $this->formatDiffForHumans($kv->created_at),
+                    'created_at' => $kv->created_at,
+                    'icon' => 'bi-file-earmark-check-fill',
+                    'bg_color' => '#E0F2FE',
+                    'text_color' => '#0369A1',
+                    'badge' => 'Konversi',
+                ];
+            }
+
+            // D. Absen Mengajar Baru dari Widyaiswara
+            $absenWiList = RealisasiPengajar::with(['widyaiswara', 'realisasiJadwal.jadwal.mataPelatihan'])
+                ->where('jenis_pengajar', 'Widyaiswara')
+                ->where('keterangan', 'like', 'Absen WI%')
+                ->latest()
+                ->take(5)
+                ->get();
+
+            foreach ($absenWiList as $abs) {
+                $mapel = $abs->realisasiJadwal?->jadwal?->mataPelatihan?->nama_mata_pelatihan ?? 'Mengajar';
+                $ket = (string) ($abs->keterangan ?? '');
+                $isTelat = str_contains($ket, 'TELAT');
+                $jamAbs = $abs->realisasiJadwal?->jam_mulai_aktual ? substr((string) $abs->realisasiJadwal->jam_mulai_aktual, 0, 5) : '-';
+
+                $notifications[] = [
+                    'id' => 'admin_absen_wi_' . $abs->id,
+                    'title' => $isTelat ? 'Absen WI TELAT' : 'Absen WI Tepat Waktu',
+                    'message' => ($abs->widyaiswara?->nama_gelar ?? 'Widyaiswara') . " absen {$mapel} pukul {$jamAbs} WIB ({$abs->jp_aktual} JP)" . ($isTelat ? ' - TELAT.' : ' - TEPAT WAKTU.'),
+                    'url' => route('realisasi.index'),
+                    'time_formatted' => $this->formatDiffForHumans($abs->created_at),
+                    'created_at' => $abs->created_at,
+                    'icon' => $isTelat ? 'bi-exclamation-triangle-fill' : 'bi-person-check-fill',
+                    'bg_color' => $isTelat ? '#FEE2E2' : '#DCFCE7',
+                    'text_color' => $isTelat ? '#B91C1C' : '#15803D',
+                    'badge' => $isTelat ? 'Telat' : 'Tepat Waktu',
+                ];
+            }
+
+            // E. Pembayaran Diselesaikan oleh Keuangan & Rekap Diverifikasi Kapus
+            $paidUpdates = RekapVerifikasi::with('widyaiswara')
+                ->where('status_pembayaran', 'Sudah Dibayarkan')
+                ->orderByDesc('paid_at')
+                ->take(5)
+                ->get();
+
+            foreach ($paidUpdates as $pv) {
+                $notifications[] = [
+                    'id' => 'admin_paid_' . $pv->id,
+                    'title' => 'Pembayaran JP oleh Keuangan',
+                    'message' => "Pembayaran JP " . ($pv->widyaiswara?->nama_gelar ?? 'Widyaiswara') . " ({$pv->bulan}/{$pv->tahun}) telah ditandai Sudah Dibayarkan.",
+                    'url' => route('rekapitulasi.index', ['bulan' => $pv->bulan, 'tahun' => $pv->tahun]),
+                    'time_formatted' => $this->formatDiffForHumans($pv->paid_at ?? $pv->updated_at),
+                    'created_at' => $pv->paid_at ?? $pv->updated_at,
+                    'icon' => 'bi-cash-coin',
+                    'bg_color' => '#DCFCE7',
+                    'text_color' => '#15803D',
+                    'badge' => 'Keuangan',
+                ];
+            }
+
+            // F. Widyaiswara Melengkapi / Memperbarui Data Dirinya Sendiri
+            $wiProfileLogs = \App\Models\LogAktivitas::where('modul', 'Portal WI')
+                ->where('aktivitas', 'Update Data Diri')
+                ->latest()
+                ->take(5)
+                ->get();
+
+            foreach ($wiProfileLogs as $log) {
+                $notifications[] = [
+                    'id' => 'admin_wi_profil_' . $log->id,
+                    'title' => 'Data Diri Widyaiswara Diperbarui',
+                    'message' => $log->detail,
+                    'url' => route('widyaiswara.index'),
+                    'time_formatted' => $this->formatDiffForHumans($log->created_at),
+                    'created_at' => $log->created_at,
+                    'icon' => 'bi-person-vcard-fill',
+                    'bg_color' => '#E0F2FE',
+                    'text_color' => '#0369A1',
+                    'badge' => 'Data WI',
+                ];
+            }
+        } catch (\Throwable $e) {
+        }
+
+        return $this->sortByLatest($notifications);
+    }
+
+    /**
+     * Notifikasi untuk Kepala Pusat (Sanggahan JP yang diteruskan Admin).
+     */
+    protected function getKepalaPusatNotifications(User $user): array
+    {
+        $notifications = [];
+        try {
+            $sanggahans = SanggahanJp::with('widyaiswara')
+                ->where('status', 'Diteruskan ke Kapus')
+                ->latest()
+                ->take(10)
+                ->get();
+
+            foreach ($sanggahans as $sg) {
+                $notifications[] = [
+                    'id' => 'kapus_sanggah_' . $sg->id,
+                    'title' => 'Sanggahan JP Menunggu Persetujuan',
+                    'message' => ($sg->widyaiswara?->nama_gelar ?? 'Widyaiswara') . " (Periode {$sg->bulan}/{$sg->tahun}) - Usulan {$sg->jp_usulan} JP.",
+                    'url' => route('sanggahan.index'),
+                    'time_formatted' => $this->formatDiffForHumans($sg->verified_admin_at ?? $sg->created_at),
+                    'created_at' => $sg->verified_admin_at ?? $sg->created_at,
+                    'icon' => 'bi-patch-exclamation-fill',
+                    'bg_color' => '#FEF3C7',
+                    'text_color' => '#B45309',
+                    'badge' => 'Perlu Keputusan',
+                ];
+            }
+        } catch (\Throwable $e) {
+        }
+
         return $this->sortByLatest($notifications);
     }
 
@@ -257,36 +416,71 @@ class NotificationService
 
         // B. Jadwal sesi mengajar terdekat (khusus jadwal yang diampu oleh pengajar ini)
         try {
-            $jadwalQuery = Jadwal::with(['mataPelatihan'])
+            $jadwalQuery = Jadwal::with(['mataPelatihan', 'realisasi'])
                 ->whereDate('tanggal', '>=', now()->toDateString());
 
-            $jadwalQuery->whereHas('penugasanPengajar', function ($p) use ($user) {
-                $p->whereHas('widyaiswara', function ($w) use ($user) {
-                    $w->where(function($sub) use ($user) {
-                        if (!empty($user->nik)) $sub->orWhere('nik', $user->nik)->orWhere('nip', $user->nik);
-                        if (!empty($user->email)) $sub->orWhere('email', $user->email);
-                        if (!empty($user->name)) $sub->orWhere('nama_lengkap', 'like', "%{$user->name}%");
-                    });
-                })->orWhereHas('narasumber', function ($n) use ($user) {
-                    $n->where(function($sub) use ($user) {
-                        if (!empty($user->nik)) $sub->orWhere('nik', $user->nik);
-                        if (!empty($user->email)) $sub->orWhere('email', $user->email);
-                        if (!empty($user->name)) $sub->orWhere('nama_lengkap', 'like', "%{$user->name}%");
-                    });
-                });
+            $wiIds = \App\Models\Widyaiswara::where(function ($sub) use ($user) {
+                if (!empty($user->nik)) $sub->orWhere('nik', $user->nik)->orWhere('nip', $user->nik);
+                if (!empty($user->email)) $sub->orWhere('email', $user->email);
+                if (!empty($user->name)) $sub->orWhere('nama_lengkap', 'like', "%{$user->name}%");
+            })->pluck('id')->all();
+
+            $jadwalQuery->where(function ($outer) use ($user, $wiIds) {
+                $outer->whereHas('penugasanPengajar', function ($p) use ($wiIds, $user) {
+                    $p->whereIn('widyaiswara_id', $wiIds)
+                      ->orWhereHas('narasumber', function ($n) use ($user) {
+                          $n->where(function ($sub) use ($user) {
+                              if (!empty($user->nik)) $sub->orWhere('nik', $user->nik);
+                              if (!empty($user->email)) $sub->orWhere('email', $user->email);
+                              if (!empty($user->name)) $sub->orWhere('nama_lengkap', 'like', "%{$user->name}%");
+                          });
+                      });
+                })
+                ->orWhereHas('kelasMapel.pengajars', fn ($kp) => $kp
+                    ->where('pengajar_type', \App\Models\Widyaiswara::class)
+                    ->whereIn('pengajar_id', $wiIds))
+                ->orWhereHas('mataPelatihan.penugasans', fn ($mp) => $mp->whereIn('widyaiswara_id', $wiIds));
             });
 
-            $jadwalMendatang = $jadwalQuery->orderBy('tanggal')->take(3)->get();
+            $jadwalMendatang = $jadwalQuery->orderBy('tanggal')->orderBy('jam_mulai')->take(10)->get();
 
+            $now = Carbon::now();
             foreach ($jadwalMendatang as $jdw) {
                 $mapel = $jdw->mataPelatihan->nama_mata_pelatihan ?? 'Mata Pelatihan';
                 $tgl = date('d/m/Y', strtotime($jdw->tanggal));
-                $jam = substr($jdw->jam_mulai, 0, 5) . ' - ' . substr($jdw->jam_selesai, 0, 5);
+                $jamMulaiStr = substr((string) $jdw->jam_mulai, 0, 5);
+                $jam = $jamMulaiStr . ' - ' . substr((string) $jdw->jam_selesai, 0, 5);
+
+                $isToday = $jdw->tanggal && $jdw->tanggal->format('Y-m-d') === $now->toDateString();
+                $sudahAbsen = $jdw->realisasi && $jdw->realisasi->pengajarRealisasis()->whereIn('widyaiswara_id', $wiIds)->exists();
+
+                if ($isToday && !$sudahAbsen) {
+                    $schedStart = Carbon::parse($jdw->tanggal->format('Y-m-d') . ' ' . substr((string) $jdw->jam_mulai, 0, 8));
+                    $minsToStart = $now->diffInMinutes($schedStart, false);
+
+                    if ($minsToStart >= 0 && $minsToStart <= 15) {
+                        $minsRounded = (int) ceil($minsToStart);
+                        $notifications[] = [
+                            'id' => 'jdw_reminder_15_' . $jdw->id,
+                            'title' => 'Pengingat Absen (15 Menit Sebelum Mulai)',
+                            'message' => "Kelas {$mapel} dimulai {$minsRounded} menit lagi ({$jamMulaiStr} WIB). Segera isi absen!",
+                            'url' => route('portal-wi.index'),
+                            'time_formatted' => 'Sekarang',
+                            'created_at' => $now,
+                            'icon' => 'bi-alarm-fill',
+                            'bg_color' => '#FEF3C7',
+                            'text_color' => '#B45309',
+                            'badge' => 'Segera Absen',
+                        ];
+                        continue;
+                    }
+                }
+
                 $notifications[] = [
                     'id' => 'jdw_' . $jdw->id,
                     'title' => 'Jadwal Mengajar Mendatang',
                     'message' => "{$mapel} ({$tgl}, {$jam} WIB)",
-                    'url' => route('jadwal.index'),
+                    'url' => route('portal-wi.index'),
                     'time_formatted' => $this->formatDiffForHumans($jdw->created_at),
                     'created_at' => $jdw->created_at,
                     'icon' => 'bi-calendar-event-fill',
@@ -294,6 +488,84 @@ class NotificationService
                     'text_color' => '#15803D',
                     'badge' => 'Jadwal',
                 ];
+            }
+        } catch (\Throwable $e) {
+        }
+
+        // C. Hasil Sanggahan JP untuk Widyaiswara (Sudah Diberitahukan / Ditolak Admin)
+        try {
+            $ownWi = \App\Models\Widyaiswara::where(function ($q) use ($user) {
+                if (!empty($user->nik)) $q->orWhere('nik', $user->nik);
+                if (!empty($user->email)) $q->orWhere('email', $user->email);
+                if (!empty($user->name)) $q->orWhere('nama_lengkap', 'like', "%{$user->name}%");
+            })->first();
+
+            $sanggahans = SanggahanJp::with('widyaiswara')
+                ->whereIn('status', ['Selesai Diberitahukan', 'Ditolak Admin'])
+                ->when($ownWi, fn ($q) => $q->where('widyaiswara_id', $ownWi->id))
+                ->latest()
+                ->take(5)
+                ->get();
+
+            foreach ($sanggahans as $sg) {
+                $komentar = $sg->komentar_kapus ?: $sg->catatan_admin;
+                $notifications[] = [
+                    'id' => 'wi_sanggah_' . $sg->id . '_' . str_replace(' ', '_', $sg->status),
+                    'title' => "Hasil Sanggahan JP: {$sg->status}",
+                    'message' => ($sg->widyaiswara?->nama_gelar ?? 'WI') . ($komentar ? " — Komentar: \"{$komentar}\"" : ''),
+                    'url' => route('sanggahan.index'),
+                    'time_formatted' => $this->formatDiffForHumans($sg->notified_wi_at ?? $sg->updated_at),
+                    'created_at' => $sg->notified_wi_at ?? $sg->updated_at,
+                    'icon' => 'bi-bell-fill',
+                    'bg_color' => '#E0F2FE',
+                    'text_color' => '#0284C7',
+                    'badge' => 'Sanggahan JP',
+                ];
+            }
+
+            // D. Status Verifikasi Bahan Ajar & Pembayaran JP untuk WI bersangkutan
+            if ($ownWi) {
+                $konvResults = KonversiJp::where('widyaiswara_id', $ownWi->id)
+                    ->whereIn('status_validasi', ['Disetujui', 'Ditolak'])
+                    ->latest('updated_at')
+                    ->take(3)
+                    ->get();
+
+                foreach ($konvResults as $kr) {
+                    $notifications[] = [
+                        'id' => 'wi_konv_' . $kr->id . '_' . $kr->status_validasi,
+                        'title' => "Konversi Bahan Ajar {$kr->status_validasi}",
+                        'message' => "\"{$kr->nama_kegiatan}\" ({$kr->jumlah_jp} JP) telah {$kr->status_validasi} Admin.",
+                        'url' => route('portal-wi.index'),
+                        'time_formatted' => $this->formatDiffForHumans($kr->updated_at),
+                        'created_at' => $kr->updated_at,
+                        'icon' => 'bi-file-earmark-check-fill',
+                        'bg_color' => $kr->status_validasi === 'Disetujui' ? '#DCFCE7' : '#FEE2E2',
+                        'text_color' => $kr->status_validasi === 'Disetujui' ? '#15803D' : '#B91C1C',
+                        'badge' => 'Konversi',
+                    ];
+                }
+
+                $paidResults = RekapVerifikasi::where('widyaiswara_id', $ownWi->id)
+                    ->where('status_pembayaran', 'Sudah Dibayarkan')
+                    ->latest('paid_at')
+                    ->take(3)
+                    ->get();
+
+                foreach ($paidResults as $pr) {
+                    $notifications[] = [
+                        'id' => 'wi_paid_' . $pr->id,
+                        'title' => 'Honor JP Sudah Dibayarkan',
+                        'message' => "Rekap JP periode {$pr->bulan}/{$pr->tahun} Anda sudah ditandai Sudah Dibayarkan oleh Keuangan.",
+                        'url' => route('portal-wi.index'),
+                        'time_formatted' => $this->formatDiffForHumans($pr->paid_at ?? $pr->updated_at),
+                        'created_at' => $pr->paid_at ?? $pr->updated_at,
+                        'icon' => 'bi-cash-coin',
+                        'bg_color' => '#DCFCE7',
+                        'text_color' => '#15803D',
+                        'badge' => 'Pembayaran',
+                    ];
+                }
             }
         } catch (\Throwable $e) {
         }

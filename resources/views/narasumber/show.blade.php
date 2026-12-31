@@ -29,13 +29,24 @@
             </div>
             <h5 class="fw-bold text-dark mb-1">{{ $narasumber->nama_gelar }}</h5>
             <p class="text-muted small mb-2">Pengajar Eksternal / Narasumber</p>
-            <span class="badge bg-secondary px-3 py-2 rounded-pill mb-3">{{ $narasumber->instansi }}</span>
-            <span class="badge bg-{{ $narasumber->status == 'Aktif' ? 'success' : 'secondary' }} d-block mx-auto mb-3" style="width: fit-content;">Status: {{ $narasumber->status }}</span>
+            <span class="badge bg-secondary px-3 py-2 rounded-pill mb-3">{{ $narasumber->jabatan ?: 'Narasumber' }} &bull; {{ $narasumber->instansi }}</span>
 
             <div class="text-start border-top pt-3 small">
                 <div class="mb-2">
-                    <span class="text-muted d-block">NIK:</span>
-                    <strong class="text-dark">{{ $narasumber->nik }}</strong>
+                    <span class="text-muted d-block">NIK / NIP:</span>
+                    <strong class="text-dark">{{ $narasumber->nik }} / {{ $narasumber->nip ?? '-' }}</strong>
+                </div>
+                <div class="mb-2">
+                    <span class="text-muted d-block">Pangkat / Golongan Ruang:</span>
+                    <strong class="text-dark">{{ $narasumber->pangkat_golongan ?? '-' }}</strong>
+                </div>
+                <div class="mb-2">
+                    <span class="text-muted d-block">NPWP / PTKP:</span>
+                    <strong class="text-dark">{{ $narasumber->npwp ?? '-' }} / {{ $narasumber->ptkp ?? '-' }}</strong>
+                </div>
+                <div class="mb-2">
+                    <span class="text-muted d-block">Bank &amp; No. Rekening:</span>
+                    <strong class="text-dark">{{ $narasumber->nama_bank ?? '-' }} - {{ $narasumber->nomor_rekening ?? '-' }}</strong>
                 </div>
                 <div class="mb-2">
                     <span class="text-muted d-block">Telepon:</span>

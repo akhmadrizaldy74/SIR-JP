@@ -22,14 +22,19 @@
                 <!-- Info Jadwal Asal -->
                 <div class="card border-0 bg-light p-3 mb-4 rounded-3">
                     <div class="row g-2">
+                        @php
+                            $mp = $jadwal?->mataPelatihan;
+                            $ang = $mp?->angkatan ?? $jadwal?->kelasMapel?->angkatan;
+                            $pel = $ang?->pelatihan ?? $mp?->pelatihan ?? $jadwal?->kelasMapel?->pelatihan;
+                        @endphp
                         <div class="col-md-4">
                             <span class="text-muted small d-block">Program Pelatihan:</span>
-                            <strong class="text-dark">{{ $jadwal->mataPelatihan->angkatan->pelatihan->nama_pelatihan }}</strong>
-                            <div class="text-muted small">{{ $jadwal->mataPelatihan->angkatan->nomor_angkatan }}</div>
+                            <strong class="text-dark">{{ $pel?->nama_pelatihan ?? '-' }}</strong>
+                            <div class="text-muted small">{{ $ang?->nomor_angkatan ?? 'Umum' }}</div>
                         </div>
                         <div class="col-md-4">
                             <span class="text-muted small d-block">Mata Pelatihan:</span>
-                            <strong class="text-dark">{{ $jadwal->mataPelatihan->nama_mata_pelatihan }}</strong>
+                            <strong class="text-dark">{{ $mp?->nama_mata_pelatihan ?? '-' }}</strong>
                             <div class="text-muted small">Ruangan: {{ $jadwal->ruangan ?? 'Kelas' }} &bull; {{ $jadwal->metode }}</div>
                         </div>
                         <div class="col-md-4">

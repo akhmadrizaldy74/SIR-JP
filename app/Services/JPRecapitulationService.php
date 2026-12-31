@@ -51,7 +51,12 @@ class JPRecapitulationService
         // BAGIAN A — Tatap Muka
         // HANYA menghitung jadwal yang REALISASINYA berstatus 'Terlaksana'
         // dan tanggal realisasinya berada pada bulan & tahun yang dipilih!
-        $realisasiTatapMuka = RealisasiPengajar::with(['realisasiJadwal.jadwal.mataPelatihan.angkatan.pelatihan'])
+        $realisasiTatapMuka = RealisasiPengajar::with([
+                'realisasiJadwal.jadwal.mataPelatihan.angkatan.pelatihan',
+                'realisasiJadwal.jadwal.mataPelatihan.pelatihan',
+                'realisasiJadwal.jadwal.kelasMapel.angkatan.pelatihan',
+                'realisasiJadwal.jadwal.kelasMapel.pelatihan',
+            ])
             ->where('widyaiswara_id', $widyaiswaraId)
             ->whereHas('realisasiJadwal', function ($q) use ($bulan, $tahun) {
                 $q->where('status', 'Terlaksana')
@@ -70,10 +75,10 @@ class JPRecapitulationService
 
         foreach ($realisasiTatapMuka as $rp) {
             $rj = $rp->realisasiJadwal;
-            $jadwal = $rj->jadwal;
-            $mp = $jadwal->mataPelatihan;
-            $angkatan = $mp->angkatan;
-            $pelatihan = $angkatan->pelatihan;
+            $jadwal = $rj?->jadwal;
+            $mp = $jadwal?->mataPelatihan;
+            $angkatan = $mp?->angkatan ?? $jadwal?->kelasMapel?->angkatan;
+            $pelatihan = $angkatan?->pelatihan ?? $mp?->pelatihan ?? $jadwal?->kelasMapel?->pelatihan;
 
             $jpAktual = (float) $rp->jp_aktual;
             $jpDibayarkan = (float) $rp->jp_dibayarkan;
@@ -82,19 +87,21 @@ class JPRecapitulationService
             $totalA += $jpAktual;
             $totalDibayarkanA += $jpDibayarkan;
 
+            $namaPelatihanStr = ($pelatihan?->nama_pelatihan ?? '-') . ($angkatan?->nomor_angkatan ? ' (' . $angkatan->nomor_angkatan . ')' : '');
+
             $detailA->push([
                 'id' => $rp->id,
-                'realisasi_jadwal_id' => $rj->id,
-                'tanggal' => $rj->tanggal_realisasi ? Carbon::parse($rj->tanggal_realisasi)->format('d/m/Y') : '-',
-                'tanggal_raw' => $rj->tanggal_realisasi,
-                'jam_mulai' => Carbon::parse($rj->jam_mulai_aktual)->format('H:i'),
-                'jam_selesai' => Carbon::parse($rj->jam_selesai_aktual)->format('H:i'),
-                'nama_pelatihan' => $pelatihan->nama_pelatihan . ' (' . $angkatan->nomor_angkatan . ')',
-                'mata_pelatihan' => $mp->nama_mata_pelatihan,
+                'realisasi_jadwal_id' => $rj?->id,
+                'tanggal' => $rj?->tanggal_realisasi ? Carbon::parse($rj->tanggal_realisasi)->format('d/m/Y') : '-',
+                'tanggal_raw' => $rj?->tanggal_realisasi,
+                'jam_mulai' => $rj?->jam_mulai_aktual ? Carbon::parse($rj->jam_mulai_aktual)->format('H:i') : '-',
+                'jam_selesai' => $rj?->jam_selesai_aktual ? Carbon::parse($rj->jam_selesai_aktual)->format('H:i') : '-',
+                'nama_pelatihan' => $namaPelatihanStr,
+                'mata_pelatihan' => $mp?->nama_mata_pelatihan ?? '-',
                 'jp' => self::cleanJp($jpAktual),
                 'jp_akumulasi' => self::cleanJp($akumulasiA),
                 'jp_dibayarkan' => self::cleanJp($jpDibayarkan),
-                'keterangan' => $rp->keterangan ?? $rj->catatan ?? '-',
+                'keterangan' => $rp->keterangan ?? $rj?->catatan ?? '-',
                 'status_kehadiran' => $rp->status_kehadiran,
             ]);
         }
@@ -248,6 +255,10 @@ class JPRecapitulationService
                 'id' => $wi->id,
                 'nik' => $wi->nik,
                 'nip' => $wi->nip,
+                'npwp' => $wi->npwp,
+                'ptkp' => $wi->ptkp,
+                'nama_bank' => $wi->nama_bank,
+                'nomor_rekening' => $wi->nomor_rekening,
                 'nama' => $wi->nama_lengkap,
                 'nama_gelar' => $wi->nama_gelar,
                 'jabatan' => $wi->jabatan,
@@ -326,7 +337,12 @@ class JPRecapitulationService
     {
         $ns = Narasumber::findOrFail($narasumberId);
 
-        $realisasi = RealisasiPengajar::with(['realisasiJadwal.jadwal.mataPelatihan.angkatan.pelatihan'])
+        $realisasi = RealisasiPengajar::with([
+                'realisasiJadwal.jadwal.mataPelatihan.angkatan.pelatihan',
+                'realisasiJadwal.jadwal.mataPelatihan.pelatihan',
+                'realisasiJadwal.jadwal.kelasMapel.angkatan.pelatihan',
+                'realisasiJadwal.jadwal.kelasMapel.pelatihan',
+            ])
             ->where('narasumber_id', $narasumberId)
             ->whereHas('realisasiJadwal', function ($q) use ($bulan, $tahun) {
                 $q->where('status', 'Terlaksana')
@@ -345,10 +361,10 @@ class JPRecapitulationService
 
         foreach ($realisasi as $rp) {
             $rj = $rp->realisasiJadwal;
-            $jadwal = $rj->jadwal;
-            $mp = $jadwal->mataPelatihan;
-            $angkatan = $mp->angkatan;
-            $pelatihan = $angkatan->pelatihan;
+            $jadwal = $rj?->jadwal;
+            $mp = $jadwal?->mataPelatihan;
+            $angkatan = $mp?->angkatan ?? $jadwal?->kelasMapel?->angkatan;
+            $pelatihan = $angkatan?->pelatihan ?? $mp?->pelatihan ?? $jadwal?->kelasMapel?->pelatihan;
 
             $jpAktual = (float) $rp->jp_aktual;
             $jpDibayarkan = (float) $rp->jp_dibayarkan;
@@ -357,19 +373,21 @@ class JPRecapitulationService
             $totalJp += $jpAktual;
             $totalDibayarkan += $jpDibayarkan;
 
+            $namaPelatihanStr = ($pelatihan?->nama_pelatihan ?? '-') . ($angkatan?->nomor_angkatan ? ' (' . $angkatan->nomor_angkatan . ')' : '');
+
             $detail->push([
                 'id' => $rp->id,
-                'realisasi_jadwal_id' => $rj->id,
-                'tanggal' => $rj->tanggal_realisasi ? Carbon::parse($rj->tanggal_realisasi)->format('d/m/Y') : '-',
-                'tanggal_raw' => $rj->tanggal_realisasi,
-                'jam_mulai' => Carbon::parse($rj->jam_mulai_aktual)->format('H:i'),
-                'jam_selesai' => Carbon::parse($rj->jam_selesai_aktual)->format('H:i'),
-                'nama_pelatihan' => $pelatihan->nama_pelatihan . ' (' . $angkatan->nomor_angkatan . ')',
-                'mata_pelatihan' => $mp->nama_mata_pelatihan,
+                'realisasi_jadwal_id' => $rj?->id,
+                'tanggal' => $rj?->tanggal_realisasi ? Carbon::parse($rj->tanggal_realisasi)->format('d/m/Y') : '-',
+                'tanggal_raw' => $rj?->tanggal_realisasi,
+                'jam_mulai' => $rj?->jam_mulai_aktual ? Carbon::parse($rj->jam_mulai_aktual)->format('H:i') : '-',
+                'jam_selesai' => $rj?->jam_selesai_aktual ? Carbon::parse($rj->jam_selesai_aktual)->format('H:i') : '-',
+                'nama_pelatihan' => $namaPelatihanStr,
+                'mata_pelatihan' => $mp?->nama_mata_pelatihan ?? '-',
                 'jp' => self::cleanJp($jpAktual),
                 'jp_akumulasi' => self::cleanJp($akumulasi),
                 'jp_dibayarkan' => self::cleanJp($jpDibayarkan),
-                'keterangan' => $rp->keterangan ?? $rj->catatan ?? '-',
+                'keterangan' => $rp->keterangan ?? $rj?->catatan ?? '-',
                 'status_kehadiran' => $rp->status_kehadiran,
             ]);
         }

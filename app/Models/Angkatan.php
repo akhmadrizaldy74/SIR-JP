@@ -21,6 +21,8 @@ class Angkatan extends Model
         'lokasi',
         'status',
         'keterangan',
+        'gdrive_link',
+        'arsip_kelengkapan',
     ];
 
     protected function casts(): array
@@ -29,6 +31,7 @@ class Angkatan extends Model
             'tanggal_mulai' => 'date',
             'tanggal_selesai' => 'date',
             'jumlah_peserta' => 'integer',
+            'arsip_kelengkapan' => 'array',
         ];
     }
 

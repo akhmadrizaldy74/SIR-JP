@@ -21,15 +21,10 @@
             <i class="bi bi-people-fill text-primary"></i> Daftar Penyelenggara
         </h5>
         <form method="GET" action="{{ route('penyelenggara.index') }}" class="d-flex flex-wrap gap-2">
-            <select name="status" class="form-select form-select-sm" style="width: 140px;" onchange="this.form.submit()">
-                <option value="">-- Semua Status --</option>
-                <option value="Aktif" {{ $status == 'Aktif' ? 'selected' : '' }}>Aktif</option>
-                <option value="Nonaktif" {{ $status == 'Nonaktif' ? 'selected' : '' }}>Nonaktif</option>
-            </select>
-            <div class="input-group input-group-sm" style="width: 240px;">
-                <input type="text" name="search" class="form-control" placeholder="Cari nama, NIP, instansi..." value="{{ $search }}">
+            <div class="input-group input-group-sm" style="width: 260px;">
+                <input type="text" name="search" class="form-control" placeholder="Cari nama, NIP, pangkat, instansi..." value="{{ $search }}">
                 <button class="btn btn-navy" type="submit"><i class="bi bi-search"></i></button>
-                @if($search || $status)
+                @if($search)
                     <a href="{{ route('penyelenggara.index') }}" class="btn btn-outline-secondary" title="Reset"><i class="bi bi-x-lg"></i></a>
                 @endif
             </div>
@@ -42,10 +37,9 @@
                 <tr>
                     <th style="width: 50px;">No.</th>
                     <th>Nama &amp; NIP</th>
-                    <th>Jabatan</th>
+                    <th>Pangkat / Golongan Ruang</th>
                     <th>Instansi / Unit Kerja</th>
-                    <th>Kontak</th>
-                    <th class="text-center">Status</th>
+                    <th>Kontak &amp; Gmail SIAPkerja</th>
                     <th class="text-center" style="width: 120px;">Aksi</th>
                 </tr>
             </thead>
@@ -57,7 +51,12 @@
                             <div class="fw-bold text-dark">{{ $item->nama }}</div>
                             <div class="text-muted small">NIP. {{ $item->nip ?: '-' }}</div>
                         </td>
-                        <td>{{ $item->jabatan ?: '-' }}</td>
+                        <td>
+                            <div>{{ $item->pangkat_golongan ?: '-' }}</div>
+                            @if($item->jabatan)
+                                <div class="text-muted small">{{ $item->jabatan }}</div>
+                            @endif
+                        </td>
                         <td><span class="badge bg-light text-dark border">{{ $item->instansi ?: '-' }}</span></td>
                         <td>
                             <div class="small">
@@ -68,31 +67,17 @@
                             </div>
                         </td>
                         <td class="text-center">
-                            @php $isActive = $item->status === 'Aktif'; @endphp
-                            <div class="form-check form-switch d-inline-flex align-items-center gap-2 m-0 p-0">
-                                <input class="form-check-input ms-0 js-status-toggle" type="checkbox" role="switch"
-                                       style="cursor: pointer; width: 2.5rem; height: 1.25rem;"
-                                       data-toggle-url="{{ route('penyelenggara.toggle', $item->id) }}"
-                                       data-label-selector=".status-label-pen-{{ $item->id }}"
-                                       data-success-message="Status Penyelenggara berhasil diperbarui"
-                                       {{ $isActive ? 'checked' : '' }}>
-                                <label class="form-check-label small fw-semibold text-dark mb-0 status-label-pen-{{ $item->id }}">
-                                    {{ $isActive ? 'Active' : 'Nonaktif' }}
-                                </label>
-                            </div>
-                        </td>
-                        <td class="text-center">
                             <div class="btn-group btn-group-sm" role="group">
                                 <button type="button" class="btn btn-outline-warning edit-penyelenggara-btn"
                                         title="Edit Data"
                                         data-id="{{ $item->id }}"
                                         data-nama="{{ $item->nama }}"
                                         data-nip="{{ $item->nip }}"
+                                        data-pangkat="{{ $item->pangkat_golongan }}"
                                         data-jabatan="{{ $item->jabatan }}"
                                         data-instansi="{{ $item->instansi }}"
                                         data-telepon="{{ $item->nomor_telepon }}"
-                                        data-email="{{ $item->email }}"
-                                        data-status="{{ $item->status }}">
+                                        data-email="{{ $item->email }}">
                                     <i class="bi bi-pencil"></i>
                                 </button>
                                 <button type="button" class="btn btn-outline-danger" title="Hapus Data"
@@ -108,7 +93,7 @@
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="7" class="text-center py-4 text-muted">
+                        <td colspan="6" class="text-center py-4 text-muted">
                             <i class="bi bi-inbox fs-3 d-block mb-2"></i>
                             Belum ada data Penyelenggara.
                         </td>
@@ -149,30 +134,27 @@
                             <input type="text" name="nip" class="form-control">
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label small fw-semibold">Jabatan</label>
-                            <input type="text" name="jabatan" class="form-control">
+                            <label class="form-label small fw-semibold">Pangkat / Golongan Ruang</label>
+                            <input type="text" name="pangkat_golongan" class="form-control" placeholder="Contoh: Penata / III.c">
                         </div>
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label small fw-semibold">Instansi / Unit Kerja</label>
-                        <input type="text" name="instansi" class="form-control" value="PPSDMK">
                     </div>
                     <div class="row g-2 mb-3">
                         <div class="col-md-6">
-                            <label class="form-label small fw-semibold">No. Telepon</label>
-                            <input type="text" name="nomor_telepon" class="form-control">
+                            <label class="form-label small fw-semibold">Jabatan</label>
+                            <input type="text" name="jabatan" class="form-control">
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label small fw-semibold">Email</label>
-                            <input type="email" name="email" class="form-control">
+                            <label class="form-label small fw-semibold">Instansi</label>
+                            <input type="text" name="instansi" class="form-control" value="PPSDMK">
                         </div>
                     </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">No. Telepon</label>
+                        <input type="text" name="nomor_telepon" class="form-control">
+                    </div>
                     <div class="mb-0">
-                        <label class="form-label small fw-semibold">Status</label>
-                        <select name="status" class="form-select">
-                            <option value="Aktif" selected>Aktif</option>
-                            <option value="Nonaktif">Nonaktif</option>
-                        </select>
+                        <label class="form-label small fw-semibold">Gmail yang Terdaftar di SIAPkerja (Jika Ada) <span class="text-danger">*</span></label>
+                        <input type="email" name="email" class="form-control" placeholder="nama@gmail.com">
                     </div>
                 </div>
                 <div class="modal-footer bg-light py-2">
@@ -206,30 +188,27 @@
                             <input type="text" name="nip" id="editPenNip" class="form-control">
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label small fw-semibold">Jabatan</label>
-                            <input type="text" name="jabatan" id="editPenJabatan" class="form-control">
+                            <label class="form-label small fw-semibold">Pangkat / Golongan Ruang</label>
+                            <input type="text" name="pangkat_golongan" id="editPenPangkat" class="form-control">
                         </div>
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label small fw-semibold">Instansi / Unit Kerja</label>
-                        <input type="text" name="instansi" id="editPenInstansi" class="form-control">
                     </div>
                     <div class="row g-2 mb-3">
                         <div class="col-md-6">
-                            <label class="form-label small fw-semibold">No. Telepon</label>
-                            <input type="text" name="nomor_telepon" id="editPenTelepon" class="form-control">
+                            <label class="form-label small fw-semibold">Jabatan</label>
+                            <input type="text" name="jabatan" id="editPenJabatan" class="form-control">
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label small fw-semibold">Email</label>
-                            <input type="email" name="email" id="editPenEmail" class="form-control">
+                            <label class="form-label small fw-semibold">Instansi</label>
+                            <input type="text" name="instansi" id="editPenInstansi" class="form-control">
                         </div>
                     </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">No. Telepon</label>
+                        <input type="text" name="nomor_telepon" id="editPenTelepon" class="form-control">
+                    </div>
                     <div class="mb-0">
-                        <label class="form-label small fw-semibold">Status</label>
-                        <select name="status" id="editPenStatus" class="form-select">
-                            <option value="Aktif">Aktif</option>
-                            <option value="Nonaktif">Nonaktif</option>
-                        </select>
+                        <label class="form-label small fw-semibold">Gmail yang Terdaftar di SIAPkerja (Jika Ada) <span class="text-danger">*</span></label>
+                        <input type="email" name="email" id="editPenEmail" class="form-control">
                     </div>
                 </div>
                 <div class="modal-footer bg-light py-2">

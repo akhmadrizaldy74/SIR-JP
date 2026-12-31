@@ -81,6 +81,11 @@
                         <td>
                             <div class="fw-semibold text-dark">{{ $kv->nama_kegiatan }}</div>
                             <div class="text-muted small">{{ $kv->keterangan ?? '-' }}</div>
+                            @if($kv->file_bukti)
+                                <a href="{{ asset('storage/' . $kv->file_bukti) }}" target="_blank" class="badge bg-primary-subtle text-primary text-decoration-none mt-1">
+                                    <i class="bi bi-paperclip"></i> Lihat Bahan Ajar
+                                </a>
+                            @endif
                         </td>
                         <td><span class="badge bg-light text-secondary border">{{ $kv->kategori_konversi }}</span></td>
                         <td class="text-center fw-bold text-primary fs-6">{{ $kv->jumlah_jp }} JP</td>

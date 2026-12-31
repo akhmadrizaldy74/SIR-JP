@@ -25,6 +25,9 @@ class RealisasiController extends Controller
 
         $query = RealisasiJadwal::with([
             'jadwal.mataPelatihan.angkatan.pelatihan',
+            'jadwal.mataPelatihan.pelatihan',
+            'jadwal.kelasMapel.angkatan.pelatihan',
+            'jadwal.kelasMapel.pelatihan',
             'pengajarRealisasis.widyaiswara',
             'pengajarRealisasis.narasumber',
             'verifikator'
@@ -154,6 +157,9 @@ class RealisasiController extends Controller
     {
         $realisasi->load([
             'jadwal.mataPelatihan.angkatan.pelatihan',
+            'jadwal.mataPelatihan.pelatihan',
+            'jadwal.kelasMapel.angkatan.pelatihan',
+            'jadwal.kelasMapel.pelatihan',
             'pengajarRealisasis.widyaiswara',
             'pengajarRealisasis.narasumber',
             'verifikator',
@@ -236,6 +242,18 @@ class RealisasiController extends Controller
             DB::rollBack();
             return back()->withInput()->with('error', 'Gagal memperbarui realisasi: ' . $e->getMessage());
         }
+    }
+
+    public function approve(RealisasiJadwal $realisasi)
+    {
+        $realisasi->update([
+            'diverifikasi_oleh' => Auth::id(),
+            'diverifikasi_pada' => Carbon::now(),
+        ]);
+
+        LogAktivitas::catat('Realisasi Kegiatan', 'Setujui Absen WI', 'Admin menyetujui absen mengajar realisasi #' . $realisasi->id);
+
+        return back()->with('success', 'Absen mengajar berhasil disetujui Admin!');
     }
 
     public function destroy(RealisasiJadwal $realisasi)

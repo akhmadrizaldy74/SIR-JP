@@ -21,18 +21,12 @@
             <i class="bi bi-person-lines-fill text-primary"></i> Daftar Pengajar Eksternal (Narasumber)
         </h5>
 
-        <!-- Filter & Search Form -->
         <form method="GET" action="{{ route('narasumber.index') }}" class="d-flex flex-wrap align-items-center gap-2">
-            <input type="text" name="search" class="form-control form-control-sm" placeholder="Cari nama, NIK, instansi..." value="{{ $search }}" style="width: 240px;">
-            <select name="status" class="form-select form-select-sm" style="width: 130px;">
-                <option value="">-- Status --</option>
-                <option value="Aktif" {{ $status == 'Aktif' ? 'selected' : '' }}>Aktif</option>
-                <option value="Nonaktif" {{ $status == 'Nonaktif' ? 'selected' : '' }}>Nonaktif</option>
-            </select>
+            <input type="text" name="search" class="form-control form-control-sm" placeholder="Cari nama, NIK, NPWP, instansi..." value="{{ $search }}" style="width: 240px;">
             <button type="submit" class="btn btn-sm btn-primary">
                 <i class="bi bi-search"></i>
             </button>
-            @if($search || $status)
+            @if($search)
                 <a href="{{ route('narasumber.index') }}" class="btn btn-sm btn-outline-secondary" title="Reset Filter">
                     <i class="bi bi-x-circle"></i>
                 </a>
@@ -45,46 +39,34 @@
             <thead>
                 <tr>
                     <th style="width: 50px;">No.</th>
-                    <th>NIK</th>
-                    <th>Nama Lengkap & Gelar</th>
-                    <th>Instansi Asal</th>
-                    <th>Kontak</th>
-                    <th class="text-center">Status</th>
-                    <th class="text-center" style="width: 140px;">Aksi</th>
+                    <th>NIK / NIP</th>
+                    <th>Nama Lengkap &amp; Jabatan</th>
+                    <th>NPWP / PTKP / Bank</th>
+                    <th>Instansi &amp; Kontak</th>
+                    <th class="text-center" style="width: 130px;">Aksi</th>
                 </tr>
             </thead>
             <tbody>
                 @forelse($narasumbers as $index => $ns)
                     <tr>
                         <td class="text-center">{{ $narasumbers->firstItem() + $index }}</td>
-                        <td class="fw-semibold text-dark">{{ $ns->nik }}</td>
+                        <td>
+                            <div class="fw-semibold text-dark">{{ $ns->nik }}</div>
+                            <div class="text-muted small">NIP. {{ $ns->nip ?: '-' }}</div>
+                        </td>
                         <td>
                             <div class="fw-bold text-dark">{{ $ns->nama_gelar }}</div>
-                            <div class="text-muted small">{{ $ns->keterangan ?? '-' }}</div>
+                            <div class="text-muted small">{{ $ns->jabatan ?: '-' }} &bull; {{ $ns->pangkat_golongan ?: '-' }}</div>
+                        </td>
+                        <td class="small">
+                            <div>NPWP: <span class="fw-semibold">{{ $ns->npwp ?: '-' }}</span> &bull; PTKP: <span class="fw-semibold">{{ $ns->ptkp ?: '-' }}</span></div>
+                            <div class="text-muted">{{ $ns->nama_bank ?: '-' }} - {{ $ns->nomor_rekening ?: '-' }}</div>
                         </td>
                         <td>
-                            <span class="badge bg-light text-dark border">{{ $ns->instansi }}</span>
-                        </td>
-                        <td>
-                            <div class="small">
-                                <div><i class="bi bi-telephone me-1 text-primary"></i>{{ $ns->nomor_telepon ?? '-' }}</div>
-                                @if($ns->email)
-                                    <div><i class="bi bi-envelope me-1 text-secondary"></i>{{ $ns->email }}</div>
-                                @endif
-                            </div>
-                        </td>
-                        <td class="text-center">
-                            @php $isActive = $ns->status === 'Aktif'; @endphp
-                            <div class="form-check form-switch d-inline-flex align-items-center gap-2 m-0 p-0">
-                                <input class="form-check-input ms-0 js-status-toggle" type="checkbox" role="switch"
-                                       style="cursor: pointer; width: 2.5rem; height: 1.25rem;"
-                                       data-toggle-url="{{ route('narasumber.toggle', $ns->id) }}"
-                                       data-label-selector=".status-label-ns-{{ $ns->id }}"
-                                       data-success-message="Status Narasumber berhasil diperbarui"
-                                       {{ $isActive ? 'checked' : '' }}>
-                                <label class="form-check-label small fw-semibold text-dark mb-0 status-label-ns-{{ $ns->id }}">
-                                    {{ $isActive ? 'Active' : 'Nonaktif' }}
-                                </label>
+                            <span class="badge bg-light text-dark border mb-1">{{ $ns->instansi }}</span>
+                            <div class="small text-muted">
+                                <i class="bi bi-telephone me-1 text-primary"></i>{{ $ns->nomor_telepon ?? '-' }}
+                                @if($ns->email) &bull; <i class="bi bi-envelope me-1"></i>{{ $ns->email }} @endif
                             </div>
                         </td>
                         <td class="text-center">
@@ -107,7 +89,7 @@
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="7" class="text-center py-4 text-muted">
+                        <td colspan="6" class="text-center py-4 text-muted">
                             <i class="bi bi-inbox fs-3 d-block mb-2"></i>
                             Tidak ada data Narasumber yang ditemukan.
                         </td>

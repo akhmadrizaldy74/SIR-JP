@@ -21,6 +21,7 @@ class KonversiJp extends Model
         'jp_dibayarkan',
         'informasi_pembayaran',
         'nomor_sk',
+        'file_bukti',
         'status_validasi',
         'keterangan',
     ];

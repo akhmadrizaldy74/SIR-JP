@@ -111,6 +111,27 @@
             @method('PUT')
         @endif
 
+        <!-- 0. Tautkan Profil Widyaiswara (Opsional saat membuat akun WI) -->
+        @if(!$isEdit && isset($widyaiswaras) && $widyaiswaras->isNotEmpty())
+        <div class="row mb-4 align-items-center">
+            <label class="col-md-2 form-label-side">Pilih Data WI</label>
+            <div class="col-md-10">
+                <select id="pickWidyaiswaraPreset" class="form-select rounded-2 py-2 px-3">
+                    <option value="">-- Opsional: Pilih dari Master Widyaiswara untuk isi otomatis --</option>
+                    @foreach($widyaiswaras as $wiOpt)
+                        <option value="{{ $wiOpt->id }}"
+                            data-name="{{ $wiOpt->nama_lengkap }}"
+                            data-email="{{ $wiOpt->email }}"
+                            data-nik="{{ $wiOpt->nik }}">
+                            {{ $wiOpt->nama_gelar }} ({{ $wiOpt->email ?: 'tanpa email' }})
+                        </option>
+                    @endforeach
+                </select>
+                <div class="form-text small">Jika membuat akun untuk Widyaiswara, pilih namanya agar Nama, NIK, Email &amp; Role otomatis terisi.</div>
+            </div>
+        </div>
+        @endif
+
         <!-- 1. Row: Roles (Pilihan Peran Pengguna) -->
         <div class="row mb-4 align-items-start">
             <label class="col-md-2 form-label-side">
@@ -137,7 +158,7 @@
                                                     $isChecked = true;
                                                 } elseif (in_array($user->role, ['penyelenggara', 'admin']) && in_array($rName, ['Administrator', 'Penyelenggara', 'Evaluasi', 'Kontributor', 'Pengajar', 'Penguji', 'Kurikulum'])) {
                                                     $isChecked = true;
-                                                } elseif ($user->role === 'widyaiswara' && in_array($rName, ['Pengajar'])) {
+                                                } elseif ($user->role === 'widyaiswara' && in_array($rName, ['Widyaiswara', 'Pengajar'])) {
                                                     $isChecked = true;
                                                 } elseif ($user->role === 'guest' && $rName === 'Guest') {
                                                     $isChecked = true;
@@ -175,8 +196,10 @@
             <div class="col-md-10">
                 <input type="text" 
                        name="name" 
+                       id="inputUserName"
                        class="form-control rounded-2 py-2 px-3 @error('name') is-invalid @enderror" 
-                       value="{{ old('name', $user->name ?? 'PPSDM Ketenagakerjaan') }}" 
+                       value="{{ old('name', $user->name ?? '') }}" 
+                       placeholder="Masukkan nama lengkap"
                        required>
                 @error('name')
                     <div class="invalid-feedback">{{ $message }}</div>
@@ -228,8 +251,10 @@
             <div class="col-md-10">
                 <input type="email" 
                        name="email" 
+                       id="inputUserEmail"
                        class="form-control rounded-2 py-2 px-3 @error('email') is-invalid @enderror" 
-                       value="{{ old('email', $user->email ?? 'admin@gmail.com') }}" 
+                       value="{{ old('email', $user->email ?? '') }}" 
+                       placeholder="contoh@ppsdm.go.id"
                        required>
                 @error('email')
                     <div class="invalid-feedback">{{ $message }}</div>
@@ -243,8 +268,10 @@
             <div class="col-md-10">
                 <input type="text" 
                        name="username" 
+                       id="inputUserUsername"
                        class="form-control rounded-2 py-2 px-3 @error('username') is-invalid @enderror" 
-                       value="{{ old('username', $user->username ?? 'admin') }}">
+                       value="{{ old('username', $user->username ?? '') }}"
+                       placeholder="Username login (opsional)">
                 @error('username')
                     <div class="invalid-feedback">{{ $message }}</div>
                 @enderror
@@ -272,9 +299,7 @@
         </div>
 
         <!-- Hidden NIK fallback jika ada atau generate -->
-        @if($isEdit && $user->nik)
-            <input type="hidden" name="nik" value="{{ $user->nik }}">
-        @endif
+        <input type="hidden" name="nik" id="inputUserNik" value="{{ old('nik', $user->nik ?? '') }}">
 
         <!-- ============================================================== -->
         <!-- ACTION BAR: TOMBOL KEMBALI, BATAL, DAN UPDATE DENGAN WARNA JELAS -->
@@ -314,4 +339,24 @@
         </div>
     </form>
 </div>
+
+@push('scripts')
+<script>
+document.getElementById('pickWidyaiswaraPreset')?.addEventListener('change', function() {
+    const opt = this.options[this.selectedIndex];
+    if (!opt || !opt.value) return;
+    const name = opt.dataset.name || '';
+    const email = opt.dataset.email || '';
+    const nik = opt.dataset.nik || '';
+
+    document.getElementById('inputUserName').value = name;
+    document.getElementById('inputUserEmail').value = email;
+    document.getElementById('inputUserNik').value = nik;
+    document.getElementById('inputUserUsername').value = email ? email.split('@')[0] : '';
+
+    const wiCb = document.getElementById('role_widyaiswara');
+    if (wiCb) wiCb.checked = true;
+});
+</script>
+@endpush
 @endsection

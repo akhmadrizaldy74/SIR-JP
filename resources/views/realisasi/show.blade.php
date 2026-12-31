@@ -24,20 +24,26 @@
 
             <div class="table-responsive">
                 <table class="table table-striped table-bordered mb-0">
+                    @php
+                        $jd = $realisasi->jadwal;
+                        $mp = $jd?->mataPelatihan;
+                        $ang = $mp?->angkatan ?? $jd?->kelasMapel?->angkatan;
+                        $pel = $ang?->pelatihan ?? $mp?->pelatihan ?? $jd?->kelasMapel?->pelatihan;
+                    @endphp
                     <tbody>
                         <tr>
                             <th style="width: 250px;" class="text-secondary bg-light">Program Pelatihan</th>
-                            <td class="fw-bold text-dark">{{ $realisasi->jadwal->mataPelatihan->angkatan->pelatihan->nama_pelatihan }}</td>
+                            <td class="fw-bold text-dark">{{ $pel?->nama_pelatihan ?? '-' }}</td>
                         </tr>
                         <tr>
                             <th class="text-secondary bg-light">Angkatan</th>
                             <td>
-                                <span class="badge bg-light text-primary border">{{ $realisasi->jadwal->mataPelatihan->angkatan->nomor_angkatan }}</span>
+                                <span class="badge bg-light text-primary border">{{ $ang?->nomor_angkatan ?? 'Umum' }}</span>
                             </td>
                         </tr>
                         <tr>
                             <th class="text-secondary bg-light">Mata Pelatihan</th>
-                            <td class="fw-bold text-primary">{{ $realisasi->jadwal->mataPelatihan->nama_mata_pelatihan }}</td>
+                            <td class="fw-bold text-primary">{{ $mp?->nama_mata_pelatihan ?? '-' }}</td>
                         </tr>
                         <tr>
                             <th class="text-secondary bg-light">Tanggal Realisasi</th>

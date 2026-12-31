@@ -13,6 +13,7 @@ class Penyelenggara extends Model
     protected $fillable = [
         'nama',
         'nip',
+        'pangkat_golongan',
         'jabatan',
         'instansi',
         'nomor_telepon',

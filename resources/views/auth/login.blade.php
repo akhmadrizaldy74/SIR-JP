@@ -13,10 +13,10 @@
 <form action="{{ route('login.post') }}" method="POST">
     @csrf
 
-    <!-- Input Username / NIK / Email -->
+    <!-- Input Username / Email -->
     <div class="mb-3">
         <label for="login" class="form-label small fw-bold text-secondary text-uppercase" style="letter-spacing: 0.5px; font-size: 0.75rem;">
-            Email or Username / NIK
+            Email atau Username
         </label>
         <div class="input-group auth-input-group @error('login') border-danger @enderror">
             <span class="input-group-text"><i class="bi bi-person fs-5"></i></span>
@@ -88,6 +88,6 @@
 
 <!-- Quick Test Credentials Box -->
 <div class="mt-4 p-2 rounded-3 bg-light border text-center small text-muted">
-    <i class="bi bi-info-circle me-1 text-primary"></i> Akun Uji Coba: <strong class="user-select-all text-dark">penyelenggara</strong> / <strong class="user-select-all text-dark">password123</strong>
+    <i class="bi bi-info-circle me-1 text-primary"></i> Akun Admin: <strong class="user-select-all text-dark">penyelenggara@sir-jp.go.id</strong> / <strong class="user-select-all text-dark">password123</strong>
 </div>
 @endsection

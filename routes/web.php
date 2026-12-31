@@ -37,6 +37,9 @@ use App\Http\Controllers\JenisPelatihanController;
 use App\Http\Controllers\MetodePembelajaranController;
 use App\Http\Controllers\TahunKurikulumController;
 use App\Http\Controllers\GuestController;
+use App\Http\Controllers\WidyaiswaraPortalController;
+use App\Http\Controllers\SanggahanJpController;
+use App\Http\Controllers\LearningJourneyController;
 
 /*
 |--------------------------------------------------------------------------
@@ -116,6 +119,8 @@ Route::middleware('auth')->group(function () {
     // KCLC LMS Diklat Modules (Terintegrasi)
     Route::resource('ruangan', RuanganController::class);
     Route::patch('ruangan/{ruangan}/toggle', [RuanganController::class, 'toggle'])->name('ruangan.toggle');
+    Route::get('kelas-mapel/template', [KelasMapelController::class, 'downloadTemplate'])->name('kelas-mapel.template');
+    Route::post('kelas-mapel/import', [KelasMapelController::class, 'import'])->name('kelas-mapel.import');
     Route::resource('kelas-mapel', KelasMapelController::class);
     Route::post('kelas-mapel/{kelas_mapel}/pengajar', [KelasMapelController::class, 'storePengajar'])->name('kelas-mapel.pengajar.store');
     Route::post('kelas-mapel/{kelas_mapel}/penyelenggara', [KelasMapelController::class, 'updatePenyelenggara'])->name('kelas-mapel.penyelenggara.update');
@@ -181,11 +186,37 @@ Route::middleware('auth')->group(function () {
     Route::resource('jadwal', JadwalController::class);
 
     // 9. Realisasi Kegiatan
+    Route::post('realisasi/{realisasi}/approve', [RealisasiController::class, 'approve'])->name('realisasi.approve');
     Route::resource('realisasi', RealisasiController::class);
 
     // 10. Konversi JP
     Route::post('konversi/{konversi}/verifikasi', [KonversiJpController::class, 'verifikasi'])->name('konversi.verifikasi');
     Route::resource('konversi', KonversiJpController::class);
+
+    // 10b. Workspace Widyaiswara (Absen Mengajar, Isi Data Diri, Bahan Ajar Konversi)
+    Route::prefix('portal-wi')->name('portal-wi.')->group(function () {
+        Route::get('/', [WidyaiswaraPortalController::class, 'index'])->name('index');
+        Route::get('/profil', [WidyaiswaraPortalController::class, 'profil'])->name('profil');
+        Route::put('/profil', [WidyaiswaraPortalController::class, 'updateProfil'])->name('profil.update');
+        Route::get('/bahan-ajar', [WidyaiswaraPortalController::class, 'bahanAjar'])->name('bahan_ajar');
+        Route::post('/absen-mengajar', [WidyaiswaraPortalController::class, 'storeAbsenMengajar'])->name('absen_mengajar');
+        Route::post('/konversi-bahan-ajar', [WidyaiswaraPortalController::class, 'storeKonversiBahanAjar'])->name('konversi_bahan_ajar');
+    });
+
+    // 10c. Alur Sanggahan JP (WI -> Admin -> Bu Kapus -> Admin -> WI)
+    Route::prefix('sanggahan')->name('sanggahan.')->group(function () {
+        Route::get('/', [SanggahanJpController::class, 'index'])->name('index');
+        Route::post('/', [SanggahanJpController::class, 'store'])->name('store');
+        Route::post('/{sanggahan}/admin-verify', [SanggahanJpController::class, 'adminVerify'])->name('admin_verify');
+        Route::post('/{sanggahan}/kapus-verify', [SanggahanJpController::class, 'kapusVerify'])->name('kapus_verify');
+        Route::post('/{sanggahan}/notify-wi', [SanggahanJpController::class, 'notifyWi'])->name('notify_wi');
+    });
+
+    // 10d. Learning Journey & Lemari Arsip Google Drive
+    Route::prefix('learning-journey')->name('learning-journey.')->group(function () {
+        Route::get('/', [LearningJourneyController::class, 'index'])->name('index');
+        Route::post('/arsip/{angkatan}', [LearningJourneyController::class, 'updateArsip'])->name('arsip.update');
+    });
 
     // 11. Rekapitulasi JP
     Route::prefix('rekapitulasi')->name('rekapitulasi.')->group(function () {
@@ -256,11 +287,17 @@ Route::middleware('auth')->group(function () {
     // 16. Ganti Mode Peran / Swipe Role Dinamis Sesuai KCLC
     Route::get('/switch-role/{role}', [AuthController::class, 'switchRole'])->name('switch-role');
 
-    // JSON API Endpoints untuk Interaktivitas Dinamis Form
+    // JSON API Endpoints untuk Interaktivitas Dinamis Form & Sinkronisasi Akun WI
     Route::get('/api/angkatans-by-pelatihan/{pelatihanId}', [PenugasanPengajarController::class, 'getAngkatansByPelatihan']);
     Route::get('/api/mata-pelatihans-by-angkatan/{angkatanId}', [PenugasanPengajarController::class, 'getMataPelatihansByAngkatan']);
     Route::get('/api/pengajars-by-mata-pelatihan/{mataPelatihanId}', [JadwalController::class, 'getPengajarsByMataPelatihan']);
     Route::post('/api/pengajar-quick-store', [JadwalController::class, 'quickStorePengajar'])->name('api.pengajar.quick_store');
+
+    Route::post('/api/widyaiswara/akun', [WidyaiswaraController::class, 'storeWithAccountApi'])
+        ->middleware(\App\Http\Middleware\EnsureAdminOnly::class)
+        ->name('api.widyaiswara.akun.store');
+    Route::get('/api/widyaiswara/profil-saya', [WidyaiswaraPortalController::class, 'apiShowProfil'])->name('api.widyaiswara.profil.show');
+    Route::put('/api/widyaiswara/profil-saya', [WidyaiswaraPortalController::class, 'apiUpdateProfil'])->name('api.widyaiswara.profil.update');
 });
 
 // 17. Fitur Notifikasi Pintar Berbasis Peran & Sesi (Universal Admin, Guest & Portal Peserta)

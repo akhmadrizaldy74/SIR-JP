@@ -388,19 +388,24 @@
                                         <option value="">-- Pilih --</option>
                                         <option value="widyaiswara">widyaiswara</option>
                                         <option value="narasumber">narasumber</option>
+                                        <option value="fasilitator">fasilitator</option>
                                         <option value="coach">coach</option>
                                         <option value="mentor">mentor</option>
                                         <option value="evaluator">evaluator</option>
                                     </select>
                                 </td>
                                 <td class="text-center">
-                                    <button type="submit" class="btn btn-sm btn-outline-success" title="Tambah Pengajar">
-                                        <i class="bi bi-plus-lg"></i>
+                                    <button type="submit" class="btn btn-sm btn-success fw-semibold text-nowrap" title="Tambah Pengajar">
+                                        <i class="bi bi-plus-lg"></i> Tambah
                                     </button>
                                 </td>
                             </tr>
                         </tbody>
                     </table>
+                </div>
+                <div class="small text-muted mb-3">
+                    <i class="bi bi-info-circle text-primary me-1"></i>
+                    Klik tombol <strong>+ Tambah</strong> di sebelah kanan baris pengajar agar pengajar tersimpan &amp; otomatis masuk ke <strong>Kalender Jadwal</strong> serta <strong>Absen Mengajar WI</strong>.
                 </div>
             </form>
 

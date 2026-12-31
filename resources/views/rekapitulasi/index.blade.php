@@ -172,18 +172,23 @@
                                         <span class="badge {{ $isPaid ? 'bg-success' : 'bg-secondary' }} badge-custom">
                                             {{ $isPaid ? 'Sudah Dibayarkan' : 'Belum Terbayarkan' }}
                                         </span>
+                                        @if($isPaid && $buktiUrl && (auth()->user()?->isKepalaPusat() || auth()->user()?->isKeuangan() || auth()->user()?->isAdministrator()))
+                                            <a href="{{ $buktiUrl }}" target="_blank" class="btn btn-xs btn-outline-primary px-2 py-0" style="font-size: 0.72rem;">
+                                                <i class="bi bi-file-earmark-check me-1"></i>Lihat Bukti
+                                            </a>
+                                        @endif
                                         @if(auth()->user()?->isKeuangan())
                                             <div class="d-inline-flex gap-1">
                                                 <button type="button"
                                                     class="btn btn-xs {{ $isPaid ? 'btn-success' : 'btn-outline-success' }} px-2 py-0"
                                                     style="font-size: 0.72rem;"
-                                                    onclick="openBayarModal({{ $r['id'] }}, '{{ addslashes($r['nama']) }}', '{{ $buktiUrl }}')">
+                                                    onclick="openBayarModal({{ $r['id'] }}, '{{ addslashes($r['nama_gelar']) }}', '{{ $buktiUrl }}', '{{ addslashes($r['nama_bank'] ?? '') }}', '{{ addslashes($r['nomor_rekening'] ?? '') }}', '{{ addslashes($r['npwp'] ?? '') }}', '{{ addslashes($r['ptkp'] ?? '') }}')">
                                                     Iya
                                                 </button>
                                                 <button type="button"
                                                     class="btn btn-xs {{ !$isPaid ? 'btn-danger' : 'btn-outline-danger' }} px-2 py-0"
                                                     style="font-size: 0.72rem;"
-                                                    onclick="setBelumTerbayarkan({{ $r['id'] }}, '{{ addslashes($r['nama']) }}')">
+                                                    onclick="setBelumTerbayarkan({{ $r['id'] }}, '{{ addslashes($r['nama_gelar']) }}', {{ $bulan }}, {{ $tahun }})">
                                                     Tidak
                                                 </button>
                                             </div>
@@ -302,32 +307,54 @@
 <!-- Modal Upload Bukti Pembayaran (Keuangan: Pilih Iya) -->
 <div class="modal fade" id="modalUploadBuktiPembayaran" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content border-0 shadow">
-            <form id="formUploadBuktiPembayaran" method="POST" enctype="multipart/form-data">
+        <div class="modal-content border-0 shadow rounded-4 overflow-hidden">
+            <form id="formUploadBuktiPembayaran" method="POST" data-action-template="{{ route('rekapitulasi.pembayaran', ['widyaiswara' => '__ID__']) }}" enctype="multipart/form-data">
                 @csrf
                 <input type="hidden" name="bulan" value="{{ $bulan }}">
                 <input type="hidden" name="tahun" value="{{ $tahun }}">
                 <input type="hidden" name="status_pembayaran" value="Sudah Dibayarkan">
                 <div class="modal-header text-white" style="background-color: #0B1727;">
                     <h5 class="modal-title fw-semibold fs-6">
-                        <i class="bi bi-file-earmark-arrow-up me-1"></i> Upload Bukti Pembayaran
+                        <i class="bi bi-file-earmark-arrow-up me-1"></i> Konfirmasi &amp; Upload Bukti Pembayaran
                     </h5>
                     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Tutup"></button>
                 </div>
                 <div class="modal-body p-4">
-                    <p class="small text-muted mb-3">
-                        Unggah bukti pembayaran (PDF atau Foto) untuk <strong class="text-dark" id="buktiPembayaranWiName">Widyaiswara</strong>.
-                    </p>
+                    <div class="p-3 rounded-3 bg-primary bg-opacity-10 border border-primary-subtle mb-3 small">
+                        <div class="fw-bold text-primary mb-2">
+                            <i class="bi bi-bank2 me-1"></i> Data Rekening Bank Widyaiswara (Tujuan Transfer)
+                        </div>
+                        <div class="row g-1">
+                            <div class="col-5 text-muted">Nama Penerima</div>
+                            <div class="col-7 fw-bold text-dark">: <span id="buktiPembayaranWiName">-</span></div>
+                            <div class="col-5 text-muted">Nama / Kode Bank</div>
+                            <div class="col-7 fw-semibold text-dark">: <span id="buktiPembayaranBank">-</span></div>
+                            <div class="col-5 text-muted">Nomor Rekening</div>
+                            <div class="col-7 fw-bold text-primary font-monospace">: <span id="buktiPembayaranRekening">-</span></div>
+                            <div class="col-5 text-muted">NPWP / PTKP</div>
+                            <div class="col-7 text-dark">: <span id="buktiPembayaranNpwpPtkp">-</span></div>
+                        </div>
+                        <div id="buktiRekeningWarning" class="mt-2 text-danger fw-semibold d-none">
+                            <i class="bi bi-exclamation-triangle-fill me-1"></i> Nama bank / nomor rekening belum diisi oleh Widyaiswara atau Admin.
+                        </div>
+                    </div>
+
+                    <div id="buktiExistingWrap" class="mb-3 d-none">
+                        <a href="#" target="_blank" id="buktiExistingLink" class="btn btn-sm btn-outline-primary">
+                            <i class="bi bi-file-earmark-check me-1"></i> Lihat Bukti Sebelumnya
+                        </a>
+                    </div>
+
                     <div class="mb-0">
-                        <label class="form-label small fw-semibold">File Bukti (PDF / Foto) <span class="text-danger">*</span></label>
-                        <input type="file" name="bukti_pembayaran" id="inputBuktiPembayaran" class="form-control" accept=".pdf,.jpg,.jpeg,.png" required>
+                        <label class="form-label small fw-semibold">Upload Bukti Transfer (PDF / Foto) <span class="text-danger">*</span></label>
+                        <input type="file" name="bukti_pembayaran" id="inputBuktiPembayaran" class="form-control form-control-sm" accept=".pdf,.jpg,.jpeg,.png" required>
                         <div class="form-text">Maksimal 5 MB (PDF, JPG, JPEG, PNG).</div>
                     </div>
                 </div>
                 <div class="modal-footer bg-light py-2">
                     <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Batal</button>
-                    <button type="submit" class="btn btn-sm btn-success">
-                        <i class="bi bi-check-circle me-1"></i> Simpan
+                    <button type="submit" class="btn btn-sm btn-success fw-semibold">
+                        <i class="bi bi-check-circle me-1"></i> Simpan &amp; Tandai Sudah Dibayarkan
                     </button>
                 </div>
             </form>

@@ -14,6 +14,13 @@ class Narasumber extends Model
 
     protected $fillable = [
         'nik',
+        'nip',
+        'npwp',
+        'ptkp',
+        'nama_bank',
+        'nomor_rekening',
+        'pangkat_golongan',
+        'jabatan',
         'nama_lengkap',
         'gelar_depan',
         'gelar_belakang',

@@ -5,7 +5,7 @@
         $isAdministrator = !$isGuest && strcasecmp($currentActiveRole, 'Administrator') === 0;
         $isPeserta = !$isGuest && (strcasecmp($currentActiveRole, 'Peserta') === 0 || strcasecmp($currentActiveRole, 'Peserta Diklat') === 0 || (session()->has('participant_id') && !auth()->check()));
         $isPenyelenggara = !$isGuest && strcasecmp($currentActiveRole, 'Penyelenggara') === 0;
-        $isPengajar = !$isGuest && strcasecmp($currentActiveRole, 'Pengajar') === 0;
+        $isPengajar = !$isGuest && (strcasecmp($currentActiveRole, 'Pengajar') === 0 || strcasecmp($currentActiveRole, 'Widyaiswara') === 0 || (auth()->check() && auth()->user()->role === 'widyaiswara'));
         $isKepalaPusat = !$isGuest && (strcasecmp($currentActiveRole, 'Kepala Pusat') === 0 || (auth()->check() && auth()->user()->role === 'kepala_pusat'));
         $isKeuangan = !$isGuest && (strcasecmp($currentActiveRole, 'Keuangan') === 0 || (auth()->check() && auth()->user()->role === 'keuangan'));
     @endphp
@@ -159,103 +159,46 @@
 
         @elseif($isPengajar)
             <!-- ============================================================== -->
-            <!-- SIDEBAR KHUSUS PENGAJAR (SESUAI GAMBAR KCLC ROLE PENGAJAR)     -->
+            <!-- SIDEBAR KHUSUS ROLE WIDYAISWARA (4 MENU INTI SIR-JP)           -->
             <!-- ============================================================== -->
-            <div class="sidebar-section-title">
-                MENU
+            <div class="sidebar-section-title text-uppercase text-white-50" style="font-size: 0.72rem; font-weight: 700;">
+                MENU WIDYAISWARA
             </div>
             <ul class="nav flex-column mb-3">
                 <li class="nav-item">
-                    <a class="nav-link-custom {{ request()->routeIs('dashboard') ? 'active' : '' }}" href="{{ route('dashboard') }}">
-                        <i class="bi bi-grid-fill"></i>
-                        <span class="nav-text">Dashboard</span>
-                    </a>
-                </li>
-            </ul>
-
-            <!-- ABSENSI & JADWAL PEMBELAJARAN -->
-            <div class="sidebar-section-title pt-0 text-white-50" style="font-size: 0.75rem; font-weight: 700;">
-                ABSENSI & KELAS
-            </div>
-            <ul class="nav flex-column mb-3">
-                <li class="nav-item">
-                    <a class="nav-link-custom {{ request()->routeIs('attendance-sessions.*') || request()->routeIs('attendance-manual.*') ? 'active' : '' }}" href="{{ route('attendance-sessions.index') }}">
-                        <i class="bi bi-clipboard-check"></i>
-                        <span class="nav-text">Absensi Peserta</span>
-                    </a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link-custom {{ request()->routeIs('presensi.rekap') ? 'active' : '' }}" href="{{ route('presensi.rekap') }}">
-                        <i class="bi bi-file-earmark-spreadsheet"></i>
-                        <span class="nav-text">Rekapitulasi Absensi</span>
-                    </a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link-custom {{ request()->routeIs('jadwal.*') ? 'active' : '' }}" href="{{ route('jadwal.index') }}">
-                        <i class="bi bi-calendar3"></i>
-                        <span class="nav-text">Jadwal Mengajar</span>
-                    </a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link-custom {{ request()->routeIs('realisasi.*') ? 'active' : '' }}" href="{{ route('realisasi.index') }}">
+                    <a class="nav-link-custom {{ request()->routeIs('portal-wi.index') ? 'active' : '' }}" href="{{ route('portal-wi.index') }}">
                         <i class="bi bi-person-check-fill"></i>
-                        <span class="nav-text">Absen Pengajar (Klaim JP)</span>
-                    </a>
-                </li>
-            </ul>
-
-            <!-- LMS DIKLAT -->
-            <div class="sidebar-section-title pt-0 text-white-50" style="font-size: 0.75rem; font-weight: 700;">
-                LMS DIKLAT
-            </div>
-            <ul class="nav flex-column mb-3">
-                <li class="nav-item">
-                    <a class="nav-link-custom {{ request()->routeIs('pelatihan.*') ? 'active' : '' }}" href="{{ route('pelatihan.index') }}">
-                        <i class="bi bi-grid-fill"></i>
-                        <span class="nav-text">Pelatihan Diklat</span>
-                    </a>
-                </li>
-            </ul>
-
-            <!-- LMS MOOC -->
-            <div class="sidebar-section-title pt-0 text-white-50" style="font-size: 0.75rem; font-weight: 700;">
-                LMS MOOC
-            </div>
-            <ul class="nav flex-column mb-3">
-                <li class="nav-item">
-                    <a class="nav-link-custom {{ request()->routeIs('mooc.pelatihan') ? 'active' : '' }}" href="{{ route('mooc.pelatihan') }}">
-                        <i class="bi bi-folder2-open"></i>
-                        <span class="nav-text">Pelatihan</span>
+                        <span class="nav-text">Absen Mengajar</span>
                     </a>
                 </li>
                 <li class="nav-item">
-                    <a class="nav-link-custom {{ request()->routeIs('mooc.bank-soal') ? 'active' : '' }}" href="{{ route('mooc.bank-soal') }}">
-                        <i class="bi bi-card-checklist"></i>
-                        <span class="nav-text">Bank Soal</span>
+                    <a class="nav-link-custom {{ request()->routeIs('portal-wi.profil*') ? 'active' : '' }}" href="{{ route('portal-wi.profil') }}">
+                        <i class="bi bi-person-vcard-fill"></i>
+                        <span class="nav-text">Isi Data Diri</span>
                     </a>
                 </li>
                 <li class="nav-item">
-                    <a class="nav-link-custom {{ request()->routeIs('mooc.riwayat') ? 'active' : '' }}" href="{{ route('mooc.riwayat') }}">
-                        <i class="bi bi-clock-history"></i>
-                        <span class="nav-text">Riwayat Pelatihan Peserta</span>
+                    <a class="nav-link-custom {{ request()->routeIs('portal-wi.bahan_ajar*') ? 'active' : '' }}" href="{{ route('portal-wi.bahan_ajar') }}">
+                        <i class="bi bi-journal-arrow-up"></i>
+                        <span class="nav-text">Jadwal &amp; Bahan Ajar (Konversi)</span>
                     </a>
                 </li>
                 <li class="nav-item">
-                    <a class="nav-link-custom {{ request()->routeIs('mooc.komentar') ? 'active' : '' }}" href="{{ route('mooc.komentar') }}">
-                        <i class="bi bi-chat-dots-fill"></i>
-                        <span class="nav-text">Komentar Pelatihan</span>
-                    </a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link-custom {{ request()->routeIs('mooc.nilai-ujian') ? 'active' : '' }}" href="{{ route('mooc.nilai-ujian') }}">
-                        <i class="bi bi-briefcase-fill"></i>
-                        <span class="nav-text">Nilai Peserta Ujian Permodul</span>
+                    <a class="nav-link-custom {{ request()->routeIs('sanggahan.*') ? 'active' : '' }}" href="{{ route('sanggahan.index') }}">
+                        <i class="bi bi-chat-square-text-fill"></i>
+                        <span class="nav-text">Sanggahan JP</span>
                     </a>
                 </li>
             </ul>
 
             <div class="sidebar-section-title" style="font-size: 0.7rem;">Sesi Pengguna</div>
             <ul class="nav flex-column mb-4">
+                <li class="nav-item">
+                    <a class="nav-link-custom {{ request()->routeIs('profile.*') ? 'active' : '' }}" href="{{ route('profile.index') }}">
+                        <i class="bi bi-person-badge"></i>
+                        <span class="nav-text">Profil Akun</span>
+                    </a>
+                </li>
                 <li class="nav-item">
                     <form action="{{ route('logout') }}" method="POST">
                         @csrf
@@ -276,9 +219,21 @@
             </div>
             <ul class="nav flex-column mb-3">
                 <li class="nav-item">
-                    <a class="nav-link-custom {{ request()->routeIs('rekapitulasi.*') ? 'active' : '' }}" href="{{ route('rekapitulasi.index') }}">
+                    <a class="nav-link-custom {{ request()->routeIs('rekapitulasi.index') || request()->routeIs('rekapitulasi.detail') ? 'active' : '' }}" href="{{ route('rekapitulasi.index') }}">
                         <i class="bi bi-patch-check-fill"></i>
                         <span class="nav-text">Rekapitulasi Bulanan</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link-custom {{ request()->routeIs('rekapitulasi.tahunan') ? 'active' : '' }}" href="{{ route('rekapitulasi.tahunan') }}">
+                        <i class="bi bi-bar-chart-line-fill"></i>
+                        <span class="nav-text">Grafik &amp; Rekap Tahunan</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link-custom {{ request()->routeIs('sanggahan.*') ? 'active' : '' }}" href="{{ route('sanggahan.index') }}">
+                        <i class="bi bi-chat-square-text-fill"></i>
+                        <span class="nav-text">Sanggahan JP</span>
                     </a>
                 </li>
             </ul>
@@ -353,12 +308,11 @@
                 </li>
             </ul>
 
-            <!-- ADMINISTRASI DIKLAT -->
+            <!-- TAHAP 1: MASTER DATA -->
             <div class="sidebar-section-title text-uppercase text-white-50" style="font-size: 0.72rem; font-weight: 700; letter-spacing: 0.5px;">
-                ADMINISTRASI DIKLAT
+                TAHAP 1 &bull; MASTER DATA
             </div>
             <ul class="nav flex-column mb-3">
-                <!-- Master Data Dropdown Group -->
                 @php
                     $isMasterDataActive = request()->routeIs('tahun-kurikulum.*') || request()->routeIs('jenis-pelatihan.*') || request()->routeIs('pelatihan.*') || request()->routeIs('ruangan.*') || request()->routeIs('metode-pembelajaran.*');
                 @endphp
@@ -367,7 +321,7 @@
                        data-bs-toggle="collapse" href="#menuMasterData" role="button" aria-expanded="{{ $isMasterDataActive ? 'true' : 'false' }}">
                         <div class="d-flex align-items-center gap-2">
                             <i class="bi bi-grid-fill"></i>
-                            <span class="nav-text">Master Data</span>
+                            <span class="nav-text">Master Kurikulum &amp; Pelatihan</span>
                         </div>
                         <i class="bi bi-chevron-down small transition-icon"></i>
                     </a>
@@ -401,53 +355,7 @@
                         </ul>
                     </div>
                 </li>
-
-                <!-- Data Kelas Dropdown Group Sesuai Gambar KCLC -->
-                @php
-                    $isDataKelasActive = request()->routeIs('angkatan.*') || request()->routeIs('kelas-mapel.*');
-                @endphp
-                <li class="nav-item">
-                    <a class="nav-link-custom d-flex justify-content-between align-items-center {{ $isDataKelasActive ? 'active' : '' }}" 
-                       data-bs-toggle="collapse" href="#menuDataKelas" role="button" aria-expanded="{{ $isDataKelasActive ? 'true' : 'false' }}">
-                        <div class="d-flex align-items-center gap-2">
-                            <i class="bi bi-grid-3x3-gap-fill"></i>
-                            <span class="nav-text">Data Kelas</span>
-                        </div>
-                        <i class="bi bi-chevron-down small transition-icon"></i>
-                    </a>
-                    <div class="collapse {{ $isDataKelasActive ? 'show' : '' }} ps-3" id="menuDataKelas">
-                        <ul class="nav flex-column py-1 border-start border-secondary ms-2 ps-2">
-                            <li class="nav-item">
-                                <a class="nav-link-custom py-1 small {{ request()->routeIs('angkatan.*') ? 'active' : '' }}" href="{{ route('angkatan.index') }}">
-                                    <i class="bi bi-dash"></i> <span class="nav-text">Angkatan</span>
-                                </a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link-custom py-1 small {{ request()->routeIs('kelas-mapel.*') ? 'active' : '' }}" href="{{ route('kelas-mapel.index') }}">
-                                    <i class="bi bi-dash"></i> <span class="nav-text">Kelas</span>
-                                </a>
-                            </li>
-                        </ul>
-                    </div>
-                </li>
-
-                <!-- Menu Mata Pelatihan (Setelah Data Kelas) -->
-                <li class="nav-item">
-                    <a class="nav-link-custom {{ request()->routeIs('mata-pelatihan.*') ? 'active' : '' }}" href="{{ route('mata-pelatihan.index') }}">
-                        <i class="bi bi-journal-bookmark-fill"></i>
-                        <span class="nav-text">Mata Pelatihan</span>
-                    </a>
-                </li>
-            </ul>
-
-            @if($isAdministrator)
-            <!-- ============================================== -->
-            <!-- PENGAJARAN & BEBAN JP                          -->
-            <!-- ============================================== -->
-            <div class="sidebar-section-title text-uppercase text-white-50" style="font-size: 0.72rem; font-weight: 700; letter-spacing: 0.5px;">
-                PENGAJARAN &amp; BEBAN JP
-            </div>
-            <ul class="nav flex-column mb-3">
+                @if($isAdministrator)
                 <li class="nav-item">
                     <a class="nav-link-custom {{ request()->routeIs('widyaiswara.*') ? 'active' : '' }}" href="{{ route('widyaiswara.index') }}">
                         <i class="bi bi-person-badge-fill"></i>
@@ -466,10 +374,71 @@
                         <span class="nav-text">Data Penyelenggara</span>
                     </a>
                 </li>
+                @endif
+            </ul>
+
+            <!-- TAHAP 2: KELAS & LEARNING JOURNEY -->
+            <div class="sidebar-section-title text-uppercase text-white-50" style="font-size: 0.72rem; font-weight: 700; letter-spacing: 0.5px;">
+                TAHAP 2 &bull; KELAS &amp; ARSIP
+            </div>
+            <ul class="nav flex-column mb-3">
+                @php
+                    $isDataKelasActive = request()->routeIs('angkatan.*') || request()->routeIs('kelas-mapel.*');
+                @endphp
+                <li class="nav-item">
+                    <a class="nav-link-custom d-flex justify-content-between align-items-center {{ $isDataKelasActive ? 'active' : '' }}" 
+                       data-bs-toggle="collapse" href="#menuDataKelas" role="button" aria-expanded="{{ $isDataKelasActive ? 'true' : 'false' }}">
+                        <div class="d-flex align-items-center gap-2">
+                            <i class="bi bi-grid-3x3-gap-fill"></i>
+                            <span class="nav-text">Data Kelas (Manual/Excel)</span>
+                        </div>
+                        <i class="bi bi-chevron-down small transition-icon"></i>
+                    </a>
+                    <div class="collapse {{ $isDataKelasActive ? 'show' : '' }} ps-3" id="menuDataKelas">
+                        <ul class="nav flex-column py-1 border-start border-secondary ms-2 ps-2">
+                            <li class="nav-item">
+                                <a class="nav-link-custom py-1 small {{ request()->routeIs('angkatan.*') ? 'active' : '' }}" href="{{ route('angkatan.index') }}">
+                                    <i class="bi bi-dash"></i> <span class="nav-text">Angkatan</span>
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link-custom py-1 small {{ request()->routeIs('kelas-mapel.*') ? 'active' : '' }}" href="{{ route('kelas-mapel.index') }}">
+                                    <i class="bi bi-dash"></i> <span class="nav-text">Kelas &amp; Pengajar</span>
+                                </a>
+                            </li>
+                        </ul>
+                    </div>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link-custom {{ request()->routeIs('mata-pelatihan.*') ? 'active' : '' }}" href="{{ route('mata-pelatihan.index') }}">
+                        <i class="bi bi-journal-bookmark-fill"></i>
+                        <span class="nav-text">Mata Pelatihan</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link-custom {{ request()->routeIs('learning-journey.*') ? 'active' : '' }}" href="{{ route('learning-journey.index') }}">
+                        <i class="bi bi-diagram-3-fill"></i>
+                        <span class="nav-text">Learning Journey &amp; Arsip</span>
+                    </a>
+                </li>
+            </ul>
+
+            @if($isAdministrator)
+            <!-- TAHAP 3: JADWAL, ABSEN & SANGGAHAN -->
+            <div class="sidebar-section-title text-uppercase text-white-50" style="font-size: 0.72rem; font-weight: 700; letter-spacing: 0.5px;">
+                TAHAP 3 &bull; ABSEN &amp; VERIFIKASI
+            </div>
+            <ul class="nav flex-column mb-3">
                 <li class="nav-item">
                     <a class="nav-link-custom {{ request()->routeIs('jadwal.*') ? 'active' : '' }}" href="{{ route('jadwal.index') }}">
                         <i class="bi bi-calendar3"></i>
-                        <span class="nav-text">Kalender</span>
+                        <span class="nav-text">Kalender Jadwal</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link-custom {{ request()->routeIs('realisasi.*') ? 'active' : '' }}" href="{{ route('realisasi.index') }}">
+                        <i class="bi bi-person-check-fill"></i>
+                        <span class="nav-text">Absen Masuk WI (Realisasi)</span>
                     </a>
                 </li>
                 <li class="nav-item">
@@ -479,9 +448,28 @@
                     </a>
                 </li>
                 <li class="nav-item">
-                    <a class="nav-link-custom {{ request()->routeIs('rekapitulasi.*') ? 'active' : '' }}" href="{{ route('rekapitulasi.index') }}">
+                    <a class="nav-link-custom {{ request()->routeIs('sanggahan.*') ? 'active' : '' }}" href="{{ route('sanggahan.index') }}">
+                        <i class="bi bi-chat-square-text-fill"></i>
+                        <span class="nav-text">Sanggahan JP</span>
+                    </a>
+                </li>
+            </ul>
+
+            <!-- TAHAP 4: REKAPITULASI & LAPORAN -->
+            <div class="sidebar-section-title text-uppercase text-white-50" style="font-size: 0.72rem; font-weight: 700; letter-spacing: 0.5px;">
+                TAHAP 4 &bull; REKAP &amp; LAPORAN
+            </div>
+            <ul class="nav flex-column mb-3">
+                <li class="nav-item">
+                    <a class="nav-link-custom {{ request()->routeIs('rekapitulasi.index') || request()->routeIs('rekapitulasi.detail') ? 'active' : '' }}" href="{{ route('rekapitulasi.index') }}">
                         <i class="bi bi-calculator-fill"></i>
                         <span class="nav-text">Rekapitulasi Bulanan</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link-custom {{ request()->routeIs('rekapitulasi.tahunan') ? 'active' : '' }}" href="{{ route('rekapitulasi.tahunan') }}">
+                        <i class="bi bi-bar-chart-line-fill"></i>
+                        <span class="nav-text">Grafik &amp; Rekap Tahunan</span>
                     </a>
                 </li>
                 <li class="nav-item">

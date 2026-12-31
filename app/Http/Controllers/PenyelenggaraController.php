@@ -11,7 +11,6 @@ class PenyelenggaraController extends Controller
     public function index(Request $request)
     {
         $search = trim($request->get('search', ''));
-        $status = $request->get('status', '');
 
         $query = Penyelenggara::query();
 
@@ -19,19 +18,16 @@ class PenyelenggaraController extends Controller
             $query->where(function ($q) use ($search) {
                 $q->where('nama', 'like', "%{$search}%")
                     ->orWhere('nip', 'like', "%{$search}%")
+                    ->orWhere('pangkat_golongan', 'like', "%{$search}%")
                     ->orWhere('jabatan', 'like', "%{$search}%")
                     ->orWhere('instansi', 'like', "%{$search}%")
                     ->orWhere('email', 'like', "%{$search}%");
             });
         }
 
-        if ($status !== '') {
-            $query->where('status', $status);
-        }
-
         $penyelenggaras = $query->orderBy('nama', 'asc')->paginate(15)->withQueryString();
 
-        return view('penyelenggara.index', compact('penyelenggaras', 'search', 'status'));
+        return view('penyelenggara.index', compact('penyelenggaras', 'search'));
     }
 
     public function store(Request $request)
@@ -39,13 +35,14 @@ class PenyelenggaraController extends Controller
         $validated = $request->validate([
             'nama' => ['required', 'string', 'max:255'],
             'nip' => ['nullable', 'string', 'max:50'],
+            'pangkat_golongan' => ['nullable', 'string', 'max:100'],
             'jabatan' => ['nullable', 'string', 'max:255'],
             'instansi' => ['nullable', 'string', 'max:255'],
             'nomor_telepon' => ['nullable', 'string', 'max:30'],
             'email' => ['nullable', 'email', 'max:255'],
-            'status' => ['required', 'in:Aktif,Nonaktif'],
         ]);
 
+        $validated['status'] = 'Aktif';
         $penyelenggara = Penyelenggara::create($validated);
 
         LogAktivitas::catat('Penyelenggara', 'Tambah Data', 'Menambahkan Data Penyelenggara: ' . $penyelenggara->nama);
@@ -58,11 +55,11 @@ class PenyelenggaraController extends Controller
         $validated = $request->validate([
             'nama' => ['required', 'string', 'max:255'],
             'nip' => ['nullable', 'string', 'max:50'],
+            'pangkat_golongan' => ['nullable', 'string', 'max:100'],
             'jabatan' => ['nullable', 'string', 'max:255'],
             'instansi' => ['nullable', 'string', 'max:255'],
             'nomor_telepon' => ['nullable', 'string', 'max:30'],
             'email' => ['nullable', 'email', 'max:255'],
-            'status' => ['required', 'in:Aktif,Nonaktif'],
         ]);
 
         $penyelenggara->update($validated);
