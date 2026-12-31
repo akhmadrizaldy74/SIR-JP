@@ -12,6 +12,7 @@
 /.vscode
 /.zed
 /auth.json
+/SIR-JP
 /node_modules
 /public/build
 /public/hot
